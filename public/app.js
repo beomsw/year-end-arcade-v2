@@ -160,12 +160,7 @@ function towerAnimation(){if(!isPlayer||state?.phase!=='playing'||state.game!=='
  wrap.innerHTML=(t.blocks||[]).slice(-7).map((b,i)=>`<div class="tower-block" style="bottom:${i*27+10}px;left:${b.x*100}%;width:36%;background:hsl(${215+i*18},80%,70%)"></div>`).join('');
 }
 function playerCountdown(){
- if(!state||!['mole','bomb'].includes(state.game))return;
- let el=document.getElementById('player-countdown');
- const remain=(state.countdownUntil||0)-Date.now();
- if(state.phase!=='playing'||remain<=0){if(el)el.remove();return;}
- if(!el){el=document.createElement('div');el.id='player-countdown';el.className='player-countdown';document.body.appendChild(el);}
- el.innerHTML='<small>곧 시작합니다</small><strong>'+Math.ceil(remain/1000)+'</strong>';
+  document.getElementById('player-countdown')?.remove();
 }
 function liveAnimation(){
   document.getElementById('player-countdown')?.remove();
