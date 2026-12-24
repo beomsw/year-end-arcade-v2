@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: year-end-arcade
+    runtime: node
+    plan: starter
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/state
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST_KEY
+        generateValue: true
+      - key: MAX_PLAYERS
+        value: "18"

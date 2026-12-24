@@ -1,0 +1,8 @@
+{
+  "name": "year-end-arcade",
+  "version": "1.0.0",
+  "private": true,
+  "description": "18인 송년회 스마트폰 미니게임 6종",
+  "scripts": { "start": "node server.js", "test": "node --test tests/*.test.js" },
+  "engines": { "node": ">=20" }
+}
