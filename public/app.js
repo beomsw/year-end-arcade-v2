@@ -159,35 +159,21 @@ function towerAnimation(){if(!isPlayer||state?.phase!=='playing'||state.game!=='
  moving.style.left=(x*100)+'%';moving.style.width='36%';moving.style.bottom=(Math.min(t.level,7)*27+10)+'px';
  wrap.innerHTML=(t.blocks||[]).slice(-7).map((b,i)=>`<div class="tower-block" style="bottom:${i*27+10}px;left:${b.x*100}%;width:36%;background:hsl(${215+i*18},80%,70%)"></div>`).join('');
 }
+
 function playerCountdown(){
+  if(!state||!['mole','bomb'].includes(state.game))return;
   let el=document.getElementById('player-countdown');
-
-  if(!state || !['mole','bomb'].includes(state.game)){
-    el?.remove();
-    return;
-  }
-
   const remain=(state.countdownUntil||0)-Date.now();
-
-  if(state.phase!=='playing' || remain<=0){
-    el?.remove();
-    return;
-  }
-
+  if(state.phase!=='playing'||remain<=0){if(el)el.remove();return;}
   if(!el){
     el=document.createElement('div');
     el.id='player-countdown';
     el.className='player-countdown';
     document.body.appendChild(el);
   }
-
-  const seconds=Math.min(3,Math.max(1,Math.ceil(remain/1000)));
-
-  el.innerHTML=
-    '<small>곧 시작합니다</small><strong>'+
-    seconds+
-    '</strong>';
+  el.innerHTML='<small>곧 시작합니다</small><strong>'+Math.ceil(remain/1000)+'</strong>';
 }
+
 function liveAnimation(){
  playerCountdown();
  if(!state||state.phase!=='playing')return;
