@@ -1,0 +1,17 @@
+*{box-sizing:border-box}body{margin:0;background:#071c32;color:#fff;font-family:Pretendard,'Noto Sans KR','Malgun Gothic',sans-serif}.wrap{max-width:1450px;margin:auto;padding:18px}h1{font-size:clamp(23px,3vw,42px)}.ranks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.rank{background:#10314f;border:2px solid;border-radius:14px;padding:13px;display:flex;flex-direction:column;gap:6px}.rank strong{font-size:24px;color:#ffe09a}.field{position:relative;width:100%;aspect-ratio:1000/570;max-height:650px;margin:20px auto}.track{width:100%;height:100%}.runner{position:absolute;display:flex;align-items:center;flex-direction:column;transform:translate(-50%,-50%);transition:left .16s linear,top .16s linear;z-index:2}.runner span{font-size:clamp(9px,1.1vw,16px);font-weight:900;white-space:nowrap;background:#082239e8;border-radius:12px;padding:3px 7px;border:2px solid var(--team)}.runner img{width:clamp(28px,4vw,55px);height:clamp(28px,4vw,55px);object-fit:contain}.runner.running img{animation:run .22s infinite alternate}.runner.done{opacity:.65}.runner i{color:var(--team);font-size:20px}.result{position:absolute;top:35%;left:28%;right:28%;background:#071b33ee;border:3px solid #ffdf88;border-radius:20px;padding:24px;text-align:center;font-size:25px;font-weight:900}.warning{background:#652d36;padding:12px;margin:9px;border-radius:10px}.mobile{text-align:center}.mobile h2{font-size:clamp(25px,7vw,40px)}.buttons{display:flex;gap:14px;margin:30px 0}.buttons button{width:50%;min-height:170px;border-radius:25px;background:#36b4df;border:0;color:#04223c;font-size:clamp(22px,5vw,40px);font-weight:900;touch-action:manipulation;user-select:none}.buttons button:nth-child(2){background:#ffbd5b}.buttons button:disabled{opacity:.25}.buttons button.pressed{transform:scale(.94);filter:brightness(1.2)}#countdown{position:fixed;inset:0;background:#061b31ed;display:grid;place-items:center;color:#fff;font-size:clamp(120px,30vw,240px);font-weight:900;z-index:99}@keyframes run{to{transform:translateY(-5px) rotate(2deg)}}@media(max-width:700px){.ranks{grid-template-columns:1fr}.runner span{font-size:8px}.runner img{width:30px;height:30px}}
+/* Baton: a long vertical team-colored rod beside the active character. */
+.runner .relay-baton{position:absolute;display:block;left:calc(50% + 13px);top:26px;width:7px;height:34px;border-radius:5px;background:linear-gradient(90deg,rgba(255,255,255,.6),var(--team) 42%,var(--team) 75%,rgba(0,0,0,.25));border:1px solid rgba(255,255,255,.8);box-shadow:0 1px 4px #0008;transform:rotate(-12deg);z-index:5;pointer-events:none}
+.runner.running .relay-baton{animation:relayBatonGrip .24s ease-in-out infinite alternate}
+@keyframes relayBatonGrip{from{transform:translateY(-2px) rotate(-12deg)}to{transform:translateY(2px) rotate(-8deg)}}
+
+.relay-runner{overflow:visible}
+.relay-runner .friend-accessory{position:absolute;left:50%;top:-14px;transform:translateX(-50%);font-size:19px;line-height:1;z-index:6;pointer-events:none;filter:drop-shadow(0 1px 2px #10243d)}
+
+.relay-track .friend-accessory,.relay-runner .friend-accessory{display:block}
+
+/* Relay focus: only current and next runner. */
+.runner.next-runner{opacity:.9;filter:drop-shadow(0 0 5px #ffd65c)}
+.runner.next-runner>span:first-child{border-color:#ffd65c!important}
+.runner.running{z-index:12}
+.runner.next-runner{z-index:9}
+.runner .friend-accessory{position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:18px;pointer-events:none}
