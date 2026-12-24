@@ -15,6 +15,7 @@ const COLOR_HEX={빨강:'#ff5664',노랑:'#ffdf40',보라:'#a66aff',초록:'#45d
 const {towerPosition} = window.ArcadeMath;
 function bombHintHtml(b){const text=b.hint||'';if(!b.hintWord||!text.includes(b.hintWord))return esc(text);const at=text.indexOf(b.hintWord);return esc(text.slice(0,at))+`<span class="bomb-hint-color" style="color:${COLOR_HEX[b.hintInk]||'inherit'}">${esc(b.hintWord)}</span>`+esc(text.slice(at+b.hintWord.length));}
 let marbleFrame=null;
+let serverTimeOffset = 0;
 let state=null, config=null, me=null, identity=null, busy=false, lastGame='', toastTimer=null, clockTimer=null, refreshTimer=null, bounce=0, lemonHeld=false, lemonPending=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const remaining=()=>state?.phase==='playing'?(state.endsAt?Math.max(0,Math.ceil((state.endsAt-Math.max(Date.now(),state.countdownUntil||0))/1000)):'∞'):0;
@@ -163,7 +164,7 @@ function towerAnimation(){if(!isPlayer||state?.phase!=='playing'||state.game!=='
 function playerCountdown(){
   if(!state||!['mole','bomb'].includes(state.game))return;
   let el=document.getElementById('player-countdown');
-  const remain=(state.countdownUntil||0)-Date.now();
+  const remain=(state.countdownUntil||0)-(Date.now()+serverTimeOffset);
   if(state.phase!=='playing'||remain<=0){if(el)el.remove();return;}
   if(!el){
     el=document.createElement('div');
@@ -208,5 +209,9 @@ function liveAnimation(){
   }
  }
 }
-async function init(){try{config=await api('/api/config'+(key?'?key='+encodeURIComponent(key):''));state=config.state;if(isPlayer){try{identity=JSON.parse(localStorage.getItem('arcade_player')||'null');}catch{identity=null;}if(identity)await refreshMe();else renderPlayer();refreshTimer=setInterval(()=>{if(identity&&state.phase==='playing'&&!busy&&!lemonHeld)refreshMe();},200);}else renderHost();subscribe();clockTimer=setInterval(()=>{updateClock();towerAnimation();liveAnimation();},60);}catch(e){$('app').innerHTML=`<div class="loading"><h2>서버 연결 오류</h2><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">다시 시도</button></div>`;}}
+async function init(){try{config=await api('/api/config'+(key?'?key='+encodeURIComponent(key):''));
+if(typeof config.serverNow==='number'){
+  serverTimeOffset=config.serverNow-Date.now();
+}
+state=config.state;if(isPlayer){try{identity=JSON.parse(localStorage.getItem('arcade_player')||'null');}catch{identity=null;}if(identity)await refreshMe();else renderPlayer();refreshTimer=setInterval(()=>{if(identity&&state.phase==='playing'&&!busy&&!lemonHeld)refreshMe();},200);}else renderHost();subscribe();clockTimer=setInterval(()=>{updateClock();towerAnimation();liveAnimation();},60);}catch(e){$('app').innerHTML=`<div class="loading"><h2>서버 연결 오류</h2><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">다시 시도</button></div>`;}}
 init();
