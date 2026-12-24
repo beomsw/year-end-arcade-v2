@@ -46,7 +46,21 @@ const LEMON_FILL_MS = 2500;
 const LEMON_DRAIN_MS = 1900;
 const LEMON_TARGETS = [0.9, 1.25, 1.55, 1.05, 1.85, 1.4, 0.8, 1.7];
 const shuffle = a => {for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
-function bombTime(count){return Math.max(1450, Math.round(5200 * Math.pow(.94,count)));}
+ffunction bombTime(count){
+  const times = [
+    8000, // 1번째: 8초
+    7000, // 2번째: 7초
+    6000, // 3번째: 6초
+    5000, // 4번째: 5초
+    4000, // 5번째: 4초
+    3000, // 6번째: 3초
+    2000, // 7번째: 2초
+    1700, // 8번째: 1.7초
+    1400  // 9번째: 1.4초
+  ];
+
+  return count >= 9 ? 1200 : times[Math.max(0,count)];
+}
 function newBomb(count=0,now=Date.now()){
  const wires=shuffle([...WIRE_COLORS]).slice(0,Math.min(5,3+Math.floor(count/3)));
  const chosen=rand(wires.length),color=wires[chosen];
