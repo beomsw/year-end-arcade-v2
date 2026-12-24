@@ -1,8 +1,8 @@
 services:
   - type: web
-    name: year-end-arcade
+    name: year-end-arcade-v2
     runtime: node
-    plan: starter
+    plan: Free
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /api/state
