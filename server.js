@@ -280,7 +280,7 @@ const server=http.createServer(async(req,res)=>{
     return json(res,200,result);
    }catch(e){return err(res,e.status||400,e.message);}
   }
-  if(req.method==='GET' && pathname==='/api/config') return json(res,200,{state:publicState(),duration:DURATIONS[state.game],durations:DURATIONS,joinUrl:origin(req)+'/play',host: url.searchParams.get('key')===HOST_KEY});
+  if(req.method==='GET' && pathname==='/api/config') return json(res,200,{state:publicState(),serverNow:Date.now(),duration:DURATIONS[state.game],durations:DURATIONS,joinUrl:origin(req)+'/play',host: url.searchParams.get('key')===HOST_KEY});
   if(req.method==='GET' && pathname==='/api/state') return json(res,200,publicState());
   if(req.method==='GET' && pathname==='/api/qr.svg') {const svg=qrSvg(origin(req)+'/play');res.writeHead(200,{'Content-Type':'image/svg+xml','Cache-Control':'no-store'});return res.end(svg);}
   if(req.method==='GET' && pathname==='/api/events') {
