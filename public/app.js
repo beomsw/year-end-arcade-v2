@@ -168,8 +168,8 @@ function playerCountdown(){
  el.innerHTML='<small>곧 시작합니다</small><strong>'+Math.ceil(remain/1000)+'</strong>';
 }
 function liveAnimation(){
- playerCountdown();
- if(!state||state.phase!=='playing')return;
+  document.getElementById('player-countdown')?.remove();
+  if(!state||state.phase!=='playing')return;
  if(state.game==='bomb' && isPlayer && me && !me.bomb.dead){
   const left=Math.max(0,me.bomb.deadline-Date.now()),timer=$('bomb-timer'),bar=$('bomb-bar-fill');
   if(timer)timer.textContent=(left/1000).toFixed(1);
