@@ -1,0 +1,14 @@
+'use strict';
+const teams=['재무','세무','내부'];
+const defaults={reference:6,rate:4,seconds:10,target:240,normalize:true,sound:true};
+const state={phase:'waiting',startedAt:0,endsAt:0,winner:null,counts:{},clicks:{재무:0,세무:0,내부:0},players:[],lastClick:{},version:0,settings:{...defaults}};
+function fail(s){throw Error(s)}
+function scores(){return Object.fromEntries(teams.map(t=>[t,state.counts[t]?state.clicks[t]*(state.settings.normalize?state.settings.reference/state.counts[t]:1):0]));}
+function snapshot(){return {phase:state.phase,startedAt:state.startedAt,endsAt:state.endsAt,winner:state.winner,counts:state.counts,clicks:state.clicks,players:state.players,version:state.version,settings:state.settings,scores:scores(),serverNow:Date.now()};}
+function configure(b){if(['playing','countdown'].includes(state.phase))fail('진행 중 설정 변경 불가');const reference=Number(b.reference),rate=Number(b.rate),seconds=Number(b.seconds);if(!Number.isInteger(reference)||reference<1||reference>30||!Number.isFinite(rate)||rate<1||rate>15||!Number.isFinite(seconds)||seconds<2||seconds>120)fail('설정 범위를 확인하세요');state.settings={reference,rate,seconds,target:Math.round(reference*rate*seconds),normalize:!!b.normalize,sound:!!b.sound};state.version++;return snapshot();}
+function reset(){Object.assign(state,{phase:'waiting',startedAt:0,endsAt:0,winner:null,counts:{},clicks:{재무:0,세무:0,내부:0},players:[],lastClick:{}});state.version++;return snapshot();}
+function start(players){if(['playing','countdown'].includes(state.phase))fail('이미 진행 중');const eligible=players.filter(p=>teams.includes(p.team));const counts=Object.fromEntries(teams.map(t=>[t,eligible.filter(p=>p.team===t).length]));if(!Object.values(counts).some(Boolean))fail('참가자가 없습니다');state.players=eligible.map(p=>({id:p.id,name:p.name,team:p.team}));state.counts=counts;state.clicks={재무:0,세무:0,내부:0};state.lastClick={};state.winner=null;state.phase='countdown';state.startedAt=Date.now()+3000;state.endsAt=0;state.version++;return snapshot();}
+function tick(){if(state.phase==='countdown'&&Date.now()>=state.startedAt){state.phase='playing';state.version++;}return snapshot();}
+function click(player){tick();if(state.phase!=='playing')fail('진행 중이 아닙니다');if(!state.players.some(p=>p.id===player.id&&p.team===player.team))fail('경기 시작 시 등록된 참가자가 아닙니다');const now=Date.now();if(now-(state.lastClick[player.id]||0)<70)fail('입력 간격 제한');state.lastClick[player.id]=now;const t=player.team;state.clicks[t]++;const {reference,target,normalize}=state.settings;if(normalize?state.clicks[t]*reference>=target*state.counts[t]:state.clicks[t]>=target){state.winner=t;state.phase='ended';state.endsAt=now;}state.version++;return snapshot();}
+function stop(){if(['playing','countdown'].includes(state.phase)){state.phase='ended';state.endsAt=Date.now();state.version++;}return snapshot();}
+module.exports={state,snapshot,configure,reset,start,tick,click,stop};
