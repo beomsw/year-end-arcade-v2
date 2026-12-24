@@ -17,7 +17,25 @@ function bombHintHtml(b){const text=b.hint||'';if(!b.hintWord||!text.includes(b.
 let marbleFrame=null;
 let state=null, config=null, me=null, identity=null, busy=false, lastGame='', toastTimer=null, clockTimer=null, refreshTimer=null, bounce=0, lemonHeld=false, lemonPending=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const remaining=()=>state?.phase==='playing'?(state.endsAt?Math.max(0,Math.ceil((state.endsAt-Math.max(Date.now(),state.countdownUntil||0))/1000)):'∞'):0;
+const remaining=()=>{
+  if(!state || state.phase!=='playing')return 0;
+
+  if(state.game==='mole'){
+    return Math.max(
+      0,
+      Math.ceil((state.endsAt-Date.now())/1000)
+    );
+  }
+
+  return state.endsAt
+    ? Math.max(
+        0,
+        Math.ceil(
+          (state.endsAt-Math.max(Date.now(),state.countdownUntil||0))/1000
+        )
+      )
+    : '∞';
+};
 const rankHtml=(list=state?.players||[],max=5)=>list.slice(0,max).map((p,i)=>{const rank=list.findIndex(q=>q.score===p.score)+1;const tied=list.filter(q=>q.score===p.score).length>1;return `<div class="rank"><span>${tied?'공동 ':''}${rank}위 ${esc(p.name)}</span><b>${p.score.toLocaleString()}점</b></div>`;}).join('')||'<p class="tiny">아직 점수가 없어요.</p>';
 function toast(message){const t=$('toast');t.textContent=message;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2500);}
 async function api(url,body){const init=body ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{};const r=await fetch(url,init);const data=await r.json();if(!r.ok)throw Error(data.error||'요청에 실패했습니다.');return data;}
