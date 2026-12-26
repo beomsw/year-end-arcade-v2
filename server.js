@@ -206,6 +206,8 @@ function manage(action,body) {
  else if(action==='finish') {if(state.game==='tap')bak.stop();if(state.game==='rope')rope.reset();if(state.game==='relay')relay.stop();if(state.game==='sail')sail.reset();updateLemons();endRound();}
  else if(action==='reset') changeGame(state.game);
  else if(action==='clear') {players.clear();nextId=1;state.winners={};state.marbleDrawn=[];changeGame(state.game);}
+ else if(action==='kick') {const id=Number(body.playerId);if(players.delete(id))notify();}
+ else if(action==='setTeam') {const id=Number(body.playerId);const p=players.get(id);if(p&&['재무','세무','내부'].includes(body.team)){p.team=body.team;notify();}}
  else throw Error('지원하지 않는 작업입니다.');
 }
 function play(p,action,body) {
@@ -321,6 +323,19 @@ const server=http.createServer(async(req,res)=>{
     if(body.key!==HOST_KEY) return err(res,403,'사회자 인증에 실패했습니다.');
     try{manage(body.action,body);}catch(e){return err(res,400,e.message);}
     return json(res,200,publicState());
+   }
+   if(pathname==='/api/react'){
+    const p=getPlayer(body);if(!p)return err(res,401,'다시 참가해주세요.');
+    const allowed=['🔥','👏','😂','❤️','🎉'];
+    const emoji=allowed.includes(body.emoji)?body.emoji:'🔥';
+    const now=Date.now();
+    if(now-(p.lastReact||0)<280)return json(res,200,{ok:true});
+    p.lastReact=now;
+    const msg=`data: ${JSON.stringify({type:'react',emoji,name:p.name})}
+
+`;
+    for(const l of listeners){try{l.write(msg);}catch{listeners.delete(l);}}
+    return json(res,200,{ok:true});
    }
    if(pathname==='/api/action'){
     const p=getPlayer(body);if(!p)return err(res,401,'다시 참가해주세요.');

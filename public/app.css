@@ -590,3 +590,120 @@ body:not(.player) .host-iframe {
 .hole:active, .bomb-wire:active {
   transform: scale(0.95);
 }
+
+/* 참가자 개별 관리 (팀 변경 / 내보내기) */
+.roster-manage {
+  display: grid;
+  gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+  margin-top: 8px;
+}
+.roster-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #142c4c;
+  border: 1px solid #2e527a;
+  border-radius: 10px;
+  padding: 6px 10px;
+  gap: 8px;
+}
+.roster-name {
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.roster-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.team-pill {
+  border: 0;
+  border-radius: 8px;
+  padding: 3px 9px;
+  font-size: 12px;
+  font-weight: 900;
+  color: #0b192c;
+  cursor: pointer;
+}
+.team-fin { background: #ff7582; }
+.team-tax { background: #6bb5ff; }
+.team-int { background: #ffe066; }
+.kick-btn {
+  border: 0;
+  background: rgba(255, 86, 100, 0.2);
+  color: #ff8a95;
+  border-radius: 8px;
+  width: 26px;
+  height: 24px;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.kick-btn:hover {
+  background: #ff5664;
+  color: #fff;
+}
+
+/* 대기실 이모지 리액션 */
+.react-btns {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.react-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  border: 1px solid #3c6591;
+  background: #132a47;
+  font-size: 26px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.1s ease;
+}
+.react-btn:active {
+  transform: scale(0.88);
+  background: #1f4470;
+}
+.reaction-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9800;
+  overflow: hidden;
+}
+.float-react {
+  position: absolute;
+  bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: floatUpReact 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.fr-emoji {
+  font-size: 42px;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+}
+.fr-name {
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  background: rgba(8, 22, 42, 0.82);
+  padding: 2px 8px;
+  border-radius: 10px;
+  margin-top: -2px;
+}
+@keyframes floatUpReact {
+  0% { transform: translateY(0) scale(0.6); opacity: 0; }
+  15% { transform: translateY(-40px) scale(1.1); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(-420px) scale(0.95); opacity: 0; }
+}

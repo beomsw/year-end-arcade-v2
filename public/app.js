@@ -66,6 +66,25 @@ if(isPlayer){
  document.addEventListener('pointerdown',()=>{if(!wakeLock)requestWakeLock();},{once:true});
 }
 
+
+function spawnReaction(emoji, name){
+ if(isPlayer)return;
+ let layer=document.getElementById('reaction-layer');
+ if(!layer){layer=document.createElement('div');layer.id='reaction-layer';layer.className='reaction-layer';document.body.appendChild(layer);}
+ if(layer.children.length>24)return;
+ const el=document.createElement('div');
+ el.className='float-react';
+ el.style.left=(12+Math.random()*76).toFixed(1)+'%';
+ el.innerHTML=`<span class="fr-emoji">${esc(emoji)}</span><span class="fr-name">${esc(name)}</span>`;
+ layer.appendChild(el);
+ setTimeout(()=>el.remove(),2300);
+}
+async function sendReact(emoji){
+ if(!identity)return;
+ navigator.vibrate?.(12);
+ try{await api('/api/react',{...identity,emoji});}catch{}
+}
+
 let marbleFrame=null;
 let state=null, config=null, me=null, identity=null, busy=false, lastGame='', toastTimer=null, clockTimer=null, refreshTimer=null, bounce=0, lemonHeld=false, lemonPending=null;
 let serverOffset=0, showLobby=true;
@@ -193,7 +212,23 @@ function openGuideModal(){
  document.getElementById('close-guide')?.addEventListener('click',()=>modal.remove());
 }
 function qrModalInner(){
- return `<div class="qr-drawer-head"><h2>📱 스마트폰 참가</h2><button class="btn secondary" id="close-qr">✕ 닫기</button></div><div class="qrbody"><div class="qrbox"><img src="/api/qr.svg" alt="참가자 입장 QR코드"></div><a class="join-link" target="_blank" rel="noopener" href="${esc(config.joinUrl)}">${esc(config.joinUrl)}</a><p class="join-hint">휴대폰으로 QR을 찍고 이름과 팀을 선택하세요.</p><div class="countline"><span>참가자 현황</span><b>${state.players.length} / ${state.limit}명</b></div><div class="roster">${state.players.map(p=>`<span>${esc(p.name)}</span>`).join('')||'<span>첫 참가자를 기다리고 있어요</span>'}</div></div><div class="note">🔒 사회자 전용 링크는 공유하지 마세요.</div>`;
+ const nextTeam={재무:'세무',세무:'내부',내부:'재무'};
+ return `<div class="qr-drawer-head"><h2>📱 스마트폰 참가</h2><button class="btn secondary" id="close-qr">✕ 닫기</button></div><div class="qrbody"><div class="qrbox"><img src="/api/qr.svg" alt="참가자 입장 QR코드"></div><a class="join-link" target="_blank" rel="noopener" href="${esc(config.joinUrl)}">${esc(config.joinUrl)}</a><p class="join-hint">팀 배지를 누르면 팀 변경 · ✕를 누르면 내보내기</p><div class="countline"><span>참가자 관리</span><b>${state.players.length} / ${state.limit}명</b></div><div class="roster-manage">${state.players.map(p=>`<div class="roster-item"><span class="roster-name">${esc(p.name)}</span><div class="roster-actions"><button class="team-pill team-${p.team==='재무'?'fin':p.team==='세무'?'tax':'int'}" data-set-team="${p.id}" data-next-team="${nextTeam[p.team]||'재무'}" title="클릭하여 팀 변경">${esc(p.team||'재무')}</button><button class="kick-btn" data-kick="${p.id}" data-kick-name="${esc(p.name)}" title="참가자 내보내기">✕</button></div></div>`).join('')||'<div class="tiny" style="text-align:center;padding:8px">첫 참가자를 기다리고 있어요</div>'}</div></div><div class="note">🔒 사회자 전용 링크는 공유하지 마세요.</div>`;
+}
+function bindQrDrawer(drawer){
+ drawer.querySelector('#close-qr')?.addEventListener('click',()=>{drawer.classList.remove('open');setTimeout(()=>drawer.remove(),260);});
+ drawer.querySelectorAll('[data-set-team]').forEach(btn=>btn.addEventListener('click',()=>{
+  adminAction({action:'setTeam',playerId:Number(btn.dataset.setTeam),team:btn.dataset.nextTeam});
+ }));
+ drawer.querySelectorAll('[data-kick]').forEach(btn=>btn.addEventListener('click',()=>{
+  if(confirm(`'${btn.dataset.kickName}' 참가자를 내보낼까요?`)){
+   adminAction({action:'kick',playerId:Number(btn.dataset.kick)});
+  }
+ }));
+}
+async function adminAction(payload){
+ if(!key){toast('사회자 인증 키가 필요합니다.');return;}
+ try{const data=await api('/api/admin',{key,...payload});state=data;syncOffset(state);renderHost();}catch(e){toast(e.message);}
 }
 function openQrModal(){
  const existing=document.getElementById('qr-modal');
@@ -204,13 +239,13 @@ function openQrModal(){
  drawer.innerHTML=qrModalInner();
  document.body.appendChild(drawer);
  requestAnimationFrame(()=>drawer.classList.add('open'));
- document.getElementById('close-qr')?.addEventListener('click',()=>{drawer.classList.remove('open');setTimeout(()=>drawer.remove(),260);});
+ bindQrDrawer(drawer);
 }
 function syncQrModal(){
  const drawer=document.getElementById('qr-modal');
  if(!drawer)return;
  drawer.innerHTML=qrModalInner();
- document.getElementById('close-qr')?.addEventListener('click',()=>{drawer.classList.remove('open');setTimeout(()=>drawer.remove(),260);});
+ bindQrDrawer(drawer);
 }
 
 function renderHost(){document.body.classList.remove('player');const g=games.find(g=>g.id===state.game);$('app').innerHTML=titleBlock('스마트폰으로 함께 즐기는 재무부문만의 송년회 미니게임','')+`<div class="five-games-row"><div class="game-group team-section"><div class="game-group-title">팀전</div><div class="game-grid">${games.filter(g=>['tap','rope','sail','relay'].includes(g.id)).map((g,i)=>tileHtml(g,i)).join('')}</div></div><div class="game-group solo-section"><div class="game-group-title">개인전</div><div class="game-grid">${games.filter(g=>['mole','bomb'].includes(g.id)).map((g,i)=>tileHtml(g,i)).join('')}</div></div></div><div class="layout"><section class="panel"><div class="panel-head"><div><div class="panel-kicker">GAME CONTROL CENTER</div><div class="panel-title">${g.title}</div></div><span class="badge">${state.phase==='waiting'?'● 대기 중':state.phase==='playing'?'● 게임 중':'게임 종료'}</span></div><div class="stage ${state.game==='mole'?'mole-host-stage':''}">${(showLobby&&state.phase==='waiting')?hostLobby():state.game==='tap'?`<iframe title="박터트리기 사회자" src="/bak?key=${encodeURIComponent(key)}" class="host-iframe" style="width:100%;height:650px;border:0;border-radius:14px"></iframe>`:state.game==='rope'?`<iframe title="단체 줄넘기 사회자" src="/rope?key=${encodeURIComponent(key)}" class="host-iframe" style="width:100%;height:650px;border:0;border-radius:14px"></iframe>`:state.game==='relay'?`<iframe title="단체 이어달리기 사회자" src="/relay?key=${encodeURIComponent(key)}" class="host-iframe" style="width:100%;height:650px;border:0;border-radius:14px"></iframe>`:state.game==='sail'?`<iframe title="돛단배 레이스 사회자" src="/sail?key=${encodeURIComponent(key)}" class="host-iframe" style="width:100%;height:650px;border:0;border-radius:14px"></iframe>`:hostStage()}</div><div class="controls">${hostControls()}</div></section></div>`;bindHost();scheduleMarble();syncQrModal();}
@@ -229,7 +264,7 @@ function saveIdentity(data){identity={id:data.id,secret:data.secret};localStorag
 function joinForm(){const g=games.find(g=>g.id===state.game);return titleBlock('함께 <strong>PLAY!</strong> ✦','입장 후 사회자가 시작하면 휴대폰으로 즐길 수 있어요.')+`<div class="player-wrap"><section class="player-box"><div class="player-top"><b>✦ 참가 등록</b><span class="player-tag">${state.players.length} / ${state.limit}명 접속</span></div><div class="waiting-status" style="text-align:center"><div class="waiting-icon">${g.emoji}</div><h2>${g.title}</h2><p class="tiny">${g.guide}</p></div><form id="join-form" class="join-form"><input id="nickname" class="field" maxlength="16" placeholder="이름 또는 별명을 입력하세요" aria-label="참가 이름" required autocomplete="nickname"><select id="team-choice" class="field"><option value="재무">재무</option><option value="세무">세무</option><option value="내부">내부</option></select><button class="btn" type="submit">입장하기 →</button></form><p class="tiny">최대 18명 · 앱 설치 없이 브라우저로 참여</p></section></div>`;}
 function playerContent(){if(!me)return '';if(state.game==='tap')return '<iframe title="박터트리기 참가" src="/bak/play" style="width:100%;height:700px;border:0"></iframe>';if(state.game==='rope')return '<iframe title="단체 줄넘기 참가" src="/rope/play" style="width:100%;height:770px;border:0"></iframe>';if(state.game==='relay')return '<iframe title="이어달리기 참가" src="/relay/play" style="width:100%;height:760px;border:0"></iframe>';if(state.game==='sail')return '<iframe title="돛단배 레이스 참가" src="/sail/play" style="width:100%;height:760px;border:0"></iframe>'; 
  const g=games.find(g=>g.id===state.game),timer=`<div class="clock" data-clock>${remaining()}초</div>`;
- if(state.phase==='waiting')return `<div class="waiting-icon">${g.emoji}</div><h2>${g.title}</h2><p>참가 완료! 사회자가 시작할 때까지 기다려 주세요.</p><div class="visual-chip">${g.guide}</div>`;
+ if(state.phase==='waiting')return `<div class="waiting-icon">${g.emoji}</div><h2>${g.title}</h2><p>참가 완료! 사회자가 시작할 때까지 기다려 주세요.</p><div class="visual-chip">${g.guide}</div><div class="react-bar"><p class="tiny" style="margin:14px 0 6px">대기하는 동안 화면에 리액션을 보내보세요!</p><div class="react-btns">${['🔥','👏','😂','❤️','🎉'].map(e=>`<button class="react-btn" data-react="${e}">${e}</button>`).join('')}</div></div>`;
  if(state.game==='marble')return `<div class="waiting-icon">🔮</div><h2>${state.phase==='ended'?'추첨 완료!':state.phase==='playing'?'마블룰렛 추첨 중!':'마블룰렛 준비 중'}</h2><p>사회자 화면에서 구슬 레이스를 확인하세요.</p><p>${state.phase==='ended'&&state.marbleWinner?'🎉 당첨: '+esc(state.marbleWinner.name):'추첨 대상: '+(state.marbleEligible||[]).length+'명'}</p>`;
  if(state.phase==='ended')return `<div class="waiting-icon">★</div><h2>라운드 종료!</h2><p>${'나의 점수: <b class="glow">'+me.score+'점</b>'}</p><div class="mini-rank" style="width:100%">${rankHtml()}</div><p>사회자가 다음 게임을 선택할 때까지 기다려 주세요.</p>`;
  if(state.game==='mole')return `${timer}<h2>두더지를 잡아라!</h2><div class="moles">${Array.from({length:9},(_,i)=>{const target=me.mole.holes?.find(h=>h.hole===i);return `<button class="hole ${target?'hot':''} ${target?.kind==='gold'?'gold-mole':''}" data-hole="${i}" data-target-id="${target?.id||''}" aria-label="${i+1}번 구멍">${target?'<img src="/icons/mole.svg" alt="두더지">':'·'}</button>`;}).join('')}</div><p>일반 +10점 · 황금 +25점 · 빠른 반응과 연속 성공 보너스</p><p id="mole-combo">${me.mole.combo||0}연속 콤보 · 12초부터 두 마리 등장!</p>`;
@@ -246,6 +281,7 @@ function renderPlayer(){document.body.classList.add('player');if(!identity||!me)
  $('lemon-press')?.addEventListener('pointerdown',e=>{e.preventDefault();beginLemon(e);});
  $('stack-btn')?.addEventListener('click',()=>act('tower',{}));
  $('tap-btn')?.addEventListener('pointerdown',e=>{e.preventDefault();act('tap',{});});
+ document.querySelectorAll('[data-react]').forEach(el=>el.addEventListener('pointerdown',e=>{e.preventDefault();sendReact(el.dataset.react);}));
 
 }
 function beginLemon(e){if(lemonHeld||busy||state?.phase!=='playing')return;lemonHeld=true;
@@ -262,7 +298,9 @@ async function refreshMe(){if(!identity)return;try{const prevBombKey=me?.bomb?`$
 async function act(action,payload){if(!identity||state.phase!=='playing'||busy)return;busy=true;
  try{const data=await api('/api/action',{...identity,action,...payload});me=data.me;renderPlayer();}catch(e){if(!e.message.includes('기다려')&&!e.message.includes('이동')&&!e.message.includes('진행 중'))toast(e.message);await refreshMe();}finally{busy=false;}}
 function subscribe(){const events=new EventSource('/api/events');events.onopen=()=>setConnection(true);events.onmessage=e=>{try{
- const next=JSON.parse(e.data).state;
+ const msg=JSON.parse(e.data);
+ if(msg.type==='react'){spawnReaction(msg.emoji,msg.name);return;}
+ const next=msg.state;
  const needsUpdate=!state||next.game!==state.game||next.phase!==state.phase||next.round!==state.round||next.players.length!==state.players.length;
  state=next;syncOffset(state);
  if(!isPlayer){
