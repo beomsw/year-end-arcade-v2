@@ -9,7 +9,7 @@ function syncBakCrew(){
   const box=document.getElementById('bakCrew'+i);
   if(!box)return;
   const members=(s.players||[]).filter(p=>p.team===t);
-  box.innerHTML=members.map(p=>`<div class="bak-char" data-pid="${p.id}"><img src="/rope_friend_${friendColor(p.id)}.png" alt="" draggable="false"><span>${String(p.name||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</span></div>`).join('');
+  box.innerHTML=members.map(p=>`<div class="bak-char" data-pid="${p.id}"><div class="bak-avatar"><img src="/rope_friend_${friendColor(p.id)}.png" alt="" draggable="false"><em class="bak-emote">&gt;_&lt;</em><em class="bak-sweat">💦</em></div><span>${String(p.name||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</span></div>`).join('');
  });
 }
 function syncBakThrows(){

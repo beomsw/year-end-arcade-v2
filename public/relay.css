@@ -20,3 +20,46 @@
 .ranks { margin-bottom: 8px !important; }
 .field { max-height: calc(100vh - 95px) !important; }
 .track { max-height: calc(100vh - 105px) !important; width: 100% !important; height: auto !important; }
+
+.runner-avatar {
+  position: relative;
+  display: inline-block;
+}
+.runner.running .runner-avatar img {
+  animation: relaySprint 0.28s ease-in-out infinite alternate;
+}
+@keyframes relaySprint {
+  0% { transform: translateY(0) rotate(-5deg); }
+  100% { transform: translateY(-4px) rotate(5deg); }
+}
+.char-emote {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, -50%);
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 900;
+  color: #1b1224;
+  background: rgba(255, 255, 255, 0.88);
+  padding: 0 4px;
+  border-radius: 6px;
+  line-height: 1.1;
+  pointer-events: none;
+  z-index: 4;
+}
+.char-sweat {
+  position: absolute;
+  right: -8px;
+  top: -4px;
+  font-style: normal;
+  font-size: 15px;
+  pointer-events: none;
+  z-index: 5;
+  animation: sweatDrop 0.65s ease-in-out infinite;
+}
+@keyframes sweatDrop {
+  0% { transform: translate(0, 0) scale(0.8); opacity: 0.9; }
+  70% { transform: translate(6px, -6px) scale(1.1); opacity: 1; }
+  100% { transform: translate(10px, 4px) scale(0.7); opacity: 0; }
+}

@@ -38,3 +38,49 @@ html, body {
 }
 
 .hit:active { transform: scale(0.96); }
+
+.crew-unit {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-end;
+  margin: 0 -4px;
+}
+.crew-unit .boat-crew-member {
+  margin: 0 !important;
+}
+.crew-emote {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 900;
+  color: #1b1224;
+  background: rgba(255, 255, 255, 0.9);
+  padding: 0 2px;
+  border-radius: 4px;
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+}
+.crew-sweat {
+  position: absolute;
+  right: -5px;
+  top: -7px;
+  font-style: normal;
+  font-size: 11px;
+  opacity: 0;
+  pointer-events: none;
+}
+.ocean.rowing .crew-emote {
+  opacity: 1;
+}
+.ocean.rowing .crew-sweat {
+  animation: sailSweat 0.8s ease-in-out infinite;
+}
+@keyframes sailSweat {
+  0% { transform: translate(0, 0) scale(0.7); opacity: 0.9; }
+  60% { transform: translate(4px, -6px) scale(1.1); opacity: 1; }
+  100% { transform: translate(6px, 2px) scale(0.6); opacity: 0; }
+}
