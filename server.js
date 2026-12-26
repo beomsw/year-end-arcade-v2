@@ -48,18 +48,19 @@ const LEMON_TARGETS = [0.9, 1.25, 1.55, 1.05, 1.85, 1.4, 0.8, 1.7];
 const shuffle = a => {for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
 function bombTime(count){
   const times = [
-    8000,
-    7000,
+    12000,
+    10500,
+    9000,
+    7500,
     6000,
     5000,
     4000,
-    3000,
-    2000,
-    1700,
-    1400
+    3200,
+    2500,
+    2000
   ];
 
-  return count >= 9 ? 1200 : times[Math.max(0,count)];
+  return count >= 10 ? 1600 : times[Math.max(0,count)];
 }
 function newBomb(count=0,now=Date.now()){
  const wires=shuffle([...WIRE_COLORS]).slice(0,Math.min(5,3+Math.floor(count/3)));
@@ -166,7 +167,7 @@ function publicPlayers() { return [...players.values()].map(p=>({id:p.id,name:p.
   defused:p.stats.bomb.count,bombDead:p.stats.bomb.dead,bombDeadline:p.stats.bomb.deadline,
   lemonLevel:p.stats.lemon.level,lemonPressed:p.stats.lemon.pressed,lemonUpdatedAt:p.stats.lemon.updatedAt,
   lemonZoneMs:p.stats.lemon.zoneMs,lemonInZone:p.stats.lemon.inZone})).sort((a,b)=>b.score-a.score||a.id-b.id); }
-function publicState() { return {game:state.game,label:LABELS[state.game],phase:state.phase,round:state.round,endsAt:state.endsAt,startedAt:state.startedAt,countdownUntil:state.countdownUntil||0,
+function publicState() { return {serverNow:Date.now(),game:state.game,label:LABELS[state.game],phase:state.phase,round:state.round,endsAt:state.endsAt,startedAt:state.startedAt,countdownUntil:state.countdownUntil||0,
   limit:LIMIT,lemonTargets:state.lemonTargets,winners:state.winners,marbleEligible:marbleCandidates(),marbleDrawn:state.marbleDrawn,marbleEntrants:state.marbleEntrants,marbleWinner:state.phase==='ended'&&state.game==='marble'?state.marbleWinner:null,players:publicPlayers()}; }
 function ownState(p) { if(!p) return null; updateMoles();const s=p.stats; return {id:p.id,name:p.name,team:p.team,score:s.score,mole:{hole:s.mole.hole,holes:s.mole.holes,combo:s.mole.combo},
  tower:{level:s.tower.level,x:s.tower.x,width:s.tower.width,blocks:s.tower.blocks},
@@ -256,7 +257,7 @@ function play(p,action,body) {
  notify();
 }
 const PUBLIC=path.join(__dirname,'public');
-const files={'/rope_wait_finance.png':'rope_wait_finance.png','/rope_wait_tax.png':'rope_wait_tax.png','/rope_wait_internal.png':'rope_wait_internal.png','/icons/bak.svg':'icons/bak.svg','/bak':'bak.html','/bak/play':'bak.html','/bak.js':'bak.js','/bak.css':'bak.css','/relay':'relay.html','/relay/play':'relay.html','/relay.js':'relay.js','/relay.css':'relay.css','/rope':'rope.html','/rope/play':'rope.html','/rope.js':'rope.js','/rope.css':'rope.css','/sail':'sail.html','/sail/play':'sail.html','/sail.css':'sail.css','/sail.js':'sail.js','/':'index.html','/host':'index.html','/play':'index.html','/app.css':'app.css','/app.js':'app.js','/game-math.js':'game-math.js',...Object.fromEntries(['tap','mole','tower','bomb','lemon','marble'].map(x=>['/icons/'+x+'.svg','icons/'+x+'.svg']))};
+const files={'/rope_wait_finance.png':'rope_wait_finance.png','/rope_wait_tax.png':'rope_wait_tax.png','/rope_wait_internal.png':'rope_wait_internal.png','/icons/bak.svg':'icons/bak.svg','/icons/rope.svg':'icons/rope.svg','/bak':'bak.html','/bak/play':'bak.html','/bak.js':'bak.js','/bak.css':'bak.css','/relay':'relay.html','/relay/play':'relay.html','/relay.js':'relay.js','/relay.css':'relay.css','/rope':'rope.html','/rope/play':'rope.html','/rope.js':'rope.js','/rope.css':'rope.css','/sail':'sail.html','/sail/play':'sail.html','/sail.css':'sail.css','/sail.js':'sail.js','/':'index.html','/host':'index.html','/play':'index.html','/app.css':'app.css','/app.js':'app.js','/game-math.js':'game-math.js',...Object.fromEntries(['tap','mole','tower','bomb','lemon','marble'].map(x=>['/icons/'+x+'.svg','icons/'+x+'.svg']))};
 const types={'.png':'image/png','.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.mp4':'video/mp4','.webm':'video/webm'};
 const server=http.createServer(async(req,res)=>{
  try {

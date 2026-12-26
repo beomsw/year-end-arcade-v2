@@ -226,3 +226,119 @@ html, body {
   max-width: 240px;
   margin: 0 auto 12px;
 }
+
+/* 게임 방법 모달 아이콘 크기 고정 및 스크롤 보호 */
+.guide-box {
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.guide-head h2 {
+  min-width: 0;
+  word-break: keep-all;
+}
+.guide-head .art-icon {
+  width: 34px !important;
+  height: 34px !important;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+/* 통합 참가자 대기실 (겨울 테마) */
+.lobby-wait-board {
+  width: 100%;
+  background: #102b49;
+  border: 1px solid #5b85ae;
+  border-radius: 22px;
+  padding: 18px;
+  display: grid;
+  gap: 13px;
+  text-align: left;
+}
+.lobby-wait-heading {
+  text-align: center;
+  color: #ffdd80;
+  font-size: clamp(18px, 2vw, 26px);
+  font-weight: 900;
+}
+.lobby-wait-team {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  min-height: 150px;
+  border: 1px solid #50789c;
+  border-radius: 14px;
+  padding: 10px 14px;
+  background-color: #0b2945;
+  background-size: cover;
+  background-position: center 55%;
+}
+.lobby-wait-team:nth-child(2) {
+  background-image: linear-gradient(0deg, #041a34a8, #041a3430), url('/rope_wait_finance.png');
+}
+.lobby-wait-team:nth-child(3) {
+  background-image: linear-gradient(0deg, #041a34a8, #041a3430), url('/rope_wait_tax.png');
+}
+.lobby-wait-team:nth-child(4) {
+  background-image: linear-gradient(0deg, #041a34a8, #041a3430), url('/rope_wait_internal.png');
+}
+.lobby-wait-title {
+  position: relative;
+  z-index: 2;
+  color: #fff4b2;
+  font-size: clamp(15px, 1.6vw, 21px);
+  font-weight: 900;
+  text-shadow: 0 2px 5px #00172e;
+  background: #09233aa8;
+  border-radius: 8px;
+  padding: 3px 10px;
+  display: inline-block;
+  margin-bottom: 6px;
+}
+.lobby-wait-people {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 10px;
+  min-height: 100px;
+  flex-wrap: wrap;
+}
+.lobby-friend {
+  width: clamp(54px, 6vw, 82px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.lobby-name {
+  font-size: clamp(11px, 1.2vw, 15px);
+  font-weight: 900;
+  color: #fff;
+  background: #0b2945e8;
+  padding: 2px 7px;
+  border-radius: 10px;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 3px;
+}
+.lobby-body {
+  width: 100%;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 6px 4px #00172e88);
+}
+.lobby-body img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.lobby-wait-empty {
+  background: #09233ac9;
+  padding: 6px 16px;
+  border-radius: 12px;
+  color: #fff;
+  font-weight: 700;
+  align-self: center;
+}
