@@ -109,7 +109,7 @@ function updateLemons(now=Date.now()) {
 function expireBombs(now=Date.now()) {
  if(state.phase!=='playing'||state.game!=='bomb')return false;
  let changed=false;
- for(const p of players.values()) {const b=p.stats.bomb;if(!b.dead&&now>=Math.max(b.deadline,state.countdownUntil||0)){b.dead=true;b.last='시간 초과';changed=true;}}
+ for(const p of players.values()) {const b=p.stats.bomb;if(!b.dead&&now>=Math.max(b.deadline,state.countdownUntil||0)+250){b.dead=true;b.last='시간 초과';changed=true;}}
  return changed;
 }
 const rand = n => crypto.randomInt(n);
@@ -235,7 +235,8 @@ function play(p,action,body) {
  } else if(action==='bomb') {
   const b=s.bomb;
   if(b.dead) throw Error('한 번 실패하면 종료됩니다. 다음 라운드를 기다려 주세요.');
-  if(now>=b.deadline){b.dead=true;b.last='시간 초과';notify();throw Error('시간 초과! 해체 실패');}
+  if(body.count!==undefined && body.count!==b.count) return;
+  if(now>=b.deadline+250){b.dead=true;b.last='시간 초과';notify();throw Error('시간 초과! 해체 실패');}
   if(!Number.isInteger(body.wire)||body.wire<0||body.wire>=b.wires.length) throw Error('잘못된 전선입니다.');
   if(body.wire===b.answer){const next=b.count+1;s.score+=20+Math.min(30,next*3);s.bomb=newBomb(next,now);}
   else {b.dead=true;b.last='잘못된 전선';}
@@ -256,7 +257,7 @@ function play(p,action,body) {
 }
 const PUBLIC=path.join(__dirname,'public');
 const files={'/rope_wait_finance.png':'rope_wait_finance.png','/rope_wait_tax.png':'rope_wait_tax.png','/rope_wait_internal.png':'rope_wait_internal.png','/icons/bak.svg':'icons/bak.svg','/bak':'bak.html','/bak/play':'bak.html','/bak.js':'bak.js','/bak.css':'bak.css','/relay':'relay.html','/relay/play':'relay.html','/relay.js':'relay.js','/relay.css':'relay.css','/rope':'rope.html','/rope/play':'rope.html','/rope.js':'rope.js','/rope.css':'rope.css','/sail':'sail.html','/sail/play':'sail.html','/sail.css':'sail.css','/sail.js':'sail.js','/':'index.html','/host':'index.html','/play':'index.html','/app.css':'app.css','/app.js':'app.js','/game-math.js':'game-math.js',...Object.fromEntries(['tap','mole','tower','bomb','lemon','marble'].map(x=>['/icons/'+x+'.svg','icons/'+x+'.svg']))};
-const types={'.png':'image/png','.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml'};
+const types={'.png':'image/png','.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.mp4':'video/mp4','.webm':'video/webm'};
 const server=http.createServer(async(req,res)=>{
  try {
   const url=new URL(req.url,'http://local');const pathname=url.pathname;
@@ -325,6 +326,13 @@ const server=http.createServer(async(req,res)=>{
     try{play(p,body.action,body);}catch(e){return err(res,400,e.message);}
     return json(res,200,{me:ownState(p)});
    }
+  }
+  if(req.method==='GET' && /^\/videos\/[a-zA-Z0-9_-]+\.(mp4|webm)$/.test(pathname)) {
+   const file=path.join(PUBLIC,pathname.slice(1));
+   if(!fs.existsSync(file)) return err(res,404,'영상을 찾을 수 없습니다.');
+   const ext=path.extname(file);
+   res.writeHead(200,{'Content-Type':types[ext],'Cache-Control':'public, max-age=3600'});
+   return fs.createReadStream(file).pipe(res);
   }
   if(req.method==='GET' && files[pathname]) {const file=path.join(PUBLIC,files[pathname]);const ext=path.extname(file);res.writeHead(200,{'Content-Type':types[ext],'Cache-Control':'no-cache'});return fs.createReadStream(file).pipe(res);}
   err(res,404,'페이지를 찾을 수 없습니다.');

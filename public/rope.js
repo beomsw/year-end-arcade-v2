@@ -16,7 +16,7 @@ function arena(){
   const groups=teams.map(t=>{const members=s.members.filter(p=>p.team===t);return `<div class="rope-wait-team"><div class="rope-wait-title">${t}팀 · ${members.length}명 대기</div><div class="rope-wait-people">${members.map((p,i)=>`<div class="rope-friend"><span class="rope-name">${escapeName(p.name)}</span><div class="rope-body"><img src="/rope_friend_${friendColor(p.id)}.png" alt=""/></div></div>`).join('')||'<span class="rope-wait-empty">접속 대기 중</span>'}</div></div>`;}).join('');
   return `<div class="rope-wait-board"><div class="rope-wait-heading">참가자 대기실 · 접속 순서대로 입장</div>${groups}</div><div class="status">게임 시작 전, 팀별 참가자를 확인하세요.</div>`;
  }
- const members=s.members.filter(p=>p.team===s.team);return `<div class="arena ${s.phase==='intermission'?'fail':''}" id="arena" style="--period:${s.period}ms"><div class="spotlight"></div><div class="rope"></div><div class="characters" id="ropePeople">${members.map((p,i)=>`<div class="rope-friend" data-id="${escapeName(p.id)}"><span class="rope-name">${escapeName(p.name)}</span><div class="rope-body"><img draggable="false" src="/rope_friend_${friendColor(p.id)}.png" alt=""/></div><span class="rope-result"></span></div>`).join('')}</div><div id="overlay"></div></div><div class="status" id="status">${escapeName(s.notice)}</div>`;}
+ const members=s.members.filter(p=>p.team===s.team);return `<div class="arena ${s.phase==='intermission'?'fail':''}" id="arena" style="--period:${s.period}ms"><div class="spotlight"></div><div class="rope-wrap" id="ropeWrap"><svg class="rope-svg" viewBox="0 0 1000 320" preserveAspectRatio="none" aria-hidden="true"><path id="ropeShadow" class="rope-shadow" d="M 80 185 Q 500 285 920 185"/><path id="ropeBase" class="rope-base" d="M 80 155 Q 500 25 920 155"/><path id="ropeStripe" class="rope-stripe" d="M 80 155 Q 500 25 920 155"/><rect class="rope-handle" x="62" y="143" width="22" height="24" rx="7"/><rect class="rope-handle" x="916" y="143" width="22" height="24" rx="7"/></svg></div><div class="characters" id="ropePeople">${members.map((p,i)=>`<div class="rope-friend" data-id="${escapeName(p.id)}"><span class="rope-name">${escapeName(p.name)}</span><div class="rope-body"><img draggable="false" src="/rope_friend_${friendColor(p.id)}.png" alt=""/></div><span class="rope-result"></span></div>`).join('')}</div><div id="overlay"></div></div><div class="status" id="status">${escapeName(s.notice)}</div>`;}
   let lastEventSeq=0,seenEvents=new Set();
   function syncFriends(){
    if(!host||!s)return;const box=document.getElementById('ropePeople');if(!box)return;
@@ -30,22 +30,47 @@ function arena(){
    }
   }
 function hostRender(){if(s.phase==='waiting'||s.phase==='countdown')seenEvents=new Set((s.events||[]).map(e=>e.seq));$('#root').innerHTML=`<div class="wrap">${header()}${board()}<section class="panel">${arena()}</section></div>`;}
-function playerRender(){const team=s.members.find(p=>p.id===identity?.id)?.team;if(!identity){$('#root').innerHTML='<div class="wrap"><h2>기존 게임 QR코드로 참가해 주세요.</h2></div>';return;}$('#root').innerHTML=`<div class="wrap">${header()}<section class="panel"><h2 id="title">${team||'대기'} 팀</h2><p class="small">내 팀 차례에만 점프할 수 있습니다. 전원 PASS해야 성공!</p><div class="gauge" id="gauge"><div class="needle" id="needle"></div></div><div class="notice" id="notice"></div><button class="btn jumpbtn" id="jump">🦘 점프!</button><p class="small" id="help"></p></section>${board()}</div>`;$('#jump').onclick=async()=>{try{const r=await api('jump',{...identity,clientAt:Date.now()+offset});notice=r.result;s=r.state;$('#notice').textContent=r.result==='PERFECT'?'✦ PERFECT PASS ✦':r.result==='GOOD'?'GOOD PASS':'FAIL';}catch(e){notice=e.message;$('#notice').textContent=notice;}};}
+function playerRender(){const team=s.members.find(p=>p.id===identity?.id)?.team;if(!identity){$('#root').innerHTML='<div class="wrap"><h2>기존 게임 QR코드로 참가해 주세요.</h2></div>';return;}$('#root').innerHTML=`<div class="wrap">${header()}<section class="panel"><h2 id="title">${team||'대기'} 팀</h2><p class="small">내 팀 차례에만 점프할 수 있습니다. 전원 PASS해야 성공!</p><div class="gauge" id="gauge"><div class="needle" id="needle"></div></div><div class="notice" id="notice"></div><button class="btn jumpbtn" id="jump">🦘 점프!</button><p class="small" id="help"></p></section>${board()}</div>`;$('#jump').addEventListener('pointerdown',async e=>{e.preventDefault();try{const r=await api('jump',{...identity,clientAt:Date.now()+offset});notice=r.result;s=r.state;$('#notice').textContent=r.result==='PERFECT'?'✦ PERFECT PASS ✦':r.result==='GOOD'?'GOOD PASS':'FAIL';}catch(e){notice=e.message;$('#notice').textContent=notice;}});}
 async function act(action,rest={}){try{s=await api(action,{key,...rest});last=-1;hostRender();}catch(e){alert(e.message);}}
-function frame(){if(!s){requestAnimationFrame(frame);return;}const now=Date.now()+offset;const countdown=s.phase==='countdown'&&now<s.roundStart;const ov=$('#overlay');if(ov){let content='';if(countdown)content=`<div class="overlay">${Math.ceil((s.roundStart-now)/1000)}</div>`;if(s.phase==='intermission')content=`<div class="overlay" style="font-size:clamp(26px,4vw,62px);line-height:1.4;text-align:center;padding:24px">${s.team}팀 ${s.successes[s.team]||0}회 성공<br><small style="font-size:.42em">다음 팀까지 ${Math.max(0,Math.ceil((s.deadline-now)/1000))}초</small></div>`;if(s.phase==='ended'){const winner=ranked()[0];content=`<div class="overlay"><div class="confetti"></div><div class="winner">🏆 ${winner.team}팀 우승!<p style="font-size:26px">${ranked().map((r,i)=>`${i+1}위 ${r.team} ${r.n}회`).join(' · ')}</p></div></div>`;}ov.innerHTML=content;}const ropeEl=$('.rope');if(ropeEl){const f=Math.max(0,Math.min(1,(now-s.roundStart)/(s.period||4300)));ropeEl.style.animation='none';// Short U-shaped rope: travel down behind players, then rise in front at PASS.
-  // Five-stage motion is driven by the same round clock as the player's gauge.
-  const active=s.phase==='playing' && now>=s.roundStart && now<s.deadline;
-  const phase=active?f:0;
-  const distance=Math.abs(phase-.5);
-  const color=distance<=.105?'#ff4054':distance<=.32?'#a66aff':'#31baff';
-  // At the red midpoint the rope reaches the character's feet.
-  const y=-110*Math.abs(phase-.5)*2;
-  ropeEl.style.transform=`translateY(${y.toFixed(1)}px) scaleY(${(0.88+0.12*Math.abs(phase-.5)*2).toFixed(3)})`;
-  ropeEl.style.borderColor=color;
-  ropeEl.style.boxShadow=`0 3px 0 ${color},0 0 15px ${color}99`;
-  ropeEl.style.opacity='1';
-  const stage=document.getElementById('arena');
-  if(stage){stage.style.setProperty('--rope-cross-opacity','0');stage.classList.toggle('rope-cross-active',active&&distance<=.105);}
+function frame(){if(!s){requestAnimationFrame(frame);return;}const now=Date.now()+offset;const countdown=s.phase==='countdown'&&now<s.roundStart;const ov=$('#overlay');if(ov){let content='';if(countdown)content=`<div class="overlay">${Math.ceil((s.roundStart-now)/1000)}</div>`;if(s.phase==='intermission')content=`<div class="overlay" style="font-size:clamp(26px,4vw,62px);line-height:1.4;text-align:center;padding:24px">${s.team}팀 ${s.successes[s.team]||0}회 성공<br><small style="font-size:.42em">다음 팀까지 ${Math.max(0,Math.ceil((s.deadline-now)/1000))}초</small></div>`;if(s.phase==='ended'){const winner=ranked()[0];content=`<div class="overlay"><div class="confetti"></div><div class="winner">🏆 ${winner.team}팀 우승!<p style="font-size:26px">${ranked().map((r,i)=>`${i+1}위 ${r.team} ${r.n}회`).join(' · ')}</p></div></div>`;}ov.innerHTML=content;}const ropeWrap=document.getElementById('ropeWrap');
+  if(ropeWrap){
+    const f=Math.max(0,Math.min(1,(now-s.roundStart)/(s.period||4300)));
+    const active=s.phase==='playing' && now>=s.roundStart && now<s.deadline;
+    if(typeof window._ropeLastRound==='undefined'){window._ropeLastRound=-1;window._ropeLastVis=0;window._ropeCarry=0;}
+    if(s.round!==window._ropeLastRound){
+      if(window._ropeLastRound>=0 && window._ropeLastVis>=0.35 && window._ropeLastVis<0.95){
+        window._ropeCarry=window._ropeLastVis;
+      }else{
+        window._ropeCarry=0;
+      }
+      window._ropeLastRound=s.round;
+    }
+    let visPhase=active?f:0;
+    if(active && window._ropeCarry>0 && f<0.28){
+      const t=f/0.28;
+      visPhase=(window._ropeCarry + (1.28 - window._ropeCarry)*t) % 1;
+    }else if(f>=0.28){
+      window._ropeCarry=0;
+    }
+    window._ropeLastVis=visPhase;
+    const distance=Math.abs((active?f:0)-.5);
+    const cosA=Math.cos(visPhase*Math.PI*2); // 1=top, -1=bottom(feet)
+    const cy=155 - cosA*140; // 15 (overhead) to 295 (feet)
+    const inFront=(visPhase>=0.15 && visPhase<=0.62);
+    ropeWrap.style.zIndex=inFront?'8':'2';
+    const d=`M 80 155 Q 500 ${cy.toFixed(1)} 920 155`;
+    const base=document.getElementById('ropeBase');
+    const stripe=document.getElementById('ropeStripe');
+    const shadow=document.getElementById('ropeShadow');
+    const color=distance<=.105?'#ff5263':distance<=.32?'#ffd166':'#e6b87d';
+    if(base){base.setAttribute('d',d);base.style.stroke=color;}
+    if(stripe){stripe.setAttribute('d',d);}
+    if(shadow){
+      const sOp=Math.max(0,(-cosA)*0.45);
+      shadow.style.opacity=sOp.toFixed(2);
+    }
+    const stage=document.getElementById('arena');
+    if(stage){stage.classList.toggle('rope-cross-active',active&&distance<=.105);}
   }const needle=$('#needle'),gauge=$('#gauge'),jump=$('#jump');if(needle&&gauge){const pos=Math.max(0,Math.min(1,(now-s.roundStart)/s.period));needle.style.left=(pos*100)+'%';gauge.style.setProperty('--left',((.5-s.width/2)*100)+'%');gauge.style.setProperty('--right',((.5+s.width/2)*100)+'%');const mine=s.members.find(p=>p.id===identity?.id);const can=s.phase==='playing'&&s.team===mine?.team&&!s.answers[mine?.id]&&now>=s.roundStart&&now<s.deadline;jump.disabled=!can;const h=$('#help');if(h)h.textContent=!mine?'참가자 등록 확인 중':s.team!==mine.team?`${s.team||'다음'} 팀 도전을 관전하세요.`:s.answers[mine.id]?'이번 점프 판정 완료':`PASS 구간 ${(s.width*100).toFixed(0)}% · 남은 시간 ${Math.max(0,(s.deadline-now)/1000).toFixed(1)}초`;}syncFriends();requestAnimationFrame(frame);}
 async function poll(){try{const v=await api('state');offset=v.serverNow-Date.now();s=v;if(v.version!==last){last=v.version;if(host){if(displayedTeam!==v.team || !document.querySelector('#ropePeople') && v.team || (v.phase==='waiting'||!v.team) && rosterSignature!==v.members.map(p=>p.id+':'+p.team).join('|')){hostRender();displayedTeam=v.team;rosterSignature=v.members.map(p=>p.id+':'+p.team).join('|');}syncFriends();}else if(!$('#needle'))playerRender();else{const n=$('#notice');if(n&&!notice)n.textContent=s.notice;}}}catch(e){console.warn(e.message);}}
 (async()=>{await poll();if(!host)playerRender();requestAnimationFrame(frame);setInterval(poll,120);})();

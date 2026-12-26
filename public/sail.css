@@ -9,3 +9,30 @@ body{color:#fff!important;background:#061323!important;font-family:Pretendard,'N
 .team{background:#142b45!important;color:#fff!important}
 .team strong,.team h2{color:#fff!important;text-shadow:0 2px 3px #0008}
 .team p,.team .meta{color:#e1f2ff!important}
+
+html, body {
+  overscroll-behavior: none;
+}
+.boat-crew {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 24px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  pointer-events: none;
+  z-index: 2;
+}
+.boat-crew-member {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  margin: 0 -4px;
+  filter: drop-shadow(0 2px 3px rgba(0, 20, 40, 0.7));
+  animation: bob 2s ease-in-out infinite;
+}
+.boat svg {
+  position: relative;
+  z-index: 1;
+}
