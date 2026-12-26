@@ -354,7 +354,7 @@ const server=http.createServer(async(req,res)=>{
   err(res,404,'페이지를 찾을 수 없습니다.');
  }catch(e){ if(!res.headersSent)err(res,400,e.message||'요청 오류'); }
 });
-setInterval(()=>{if(state.phase==='playing'&&state.game==='tap'&&bak.state.phase==='ended'&&Date.now()-(bak.state.finishedAt||Date.now())>=3000){endRound();}if(state.phase==='playing'&&state.game==='rope'&&rope.state.phase==='ended'){endRound();}if(state.phase==='playing'&&state.game==='relay'&&relay.state.phase==='ended'){endRound();}if(state.phase==='playing'&&state.game==='sail'&&sail.snapshot().phase==='ended'){endRound();}finishIfNeeded();for(const r of listeners){try{r.write(': ping\n\n');}catch{listeners.delete(r);}}},2000).unref();
+setInterval(()=>{if(state.phase==='playing'&&state.game==='tap'&&bak.state.phase==='ended'&&Date.now()-(bak.state.endsAt||0)>=1000){endRound();}if(state.phase==='playing'&&state.game==='rope'&&rope.state.phase==='ended'){endRound();}if(state.phase==='playing'&&state.game==='relay'&&relay.state.phase==='ended'){endRound();}if(state.phase==='playing'&&state.game==='sail'&&sail.snapshot().phase==='ended'){endRound();}finishIfNeeded();for(const r of listeners){try{r.write(': ping\n\n');}catch{listeners.delete(r);}}},2000).unref();
 setInterval(()=>{if(expireBombs())notify();updateMoles();},150).unref();
 let lastLemonBroadcast=0;
 setInterval(()=>{if(state.game==='rope'&&state.phase==='playing')rope.tick();if(state.game==='tap'&&state.phase==='playing')bak.tick();if(updateLemons()){const now=Date.now();if(now-lastLemonBroadcast>=200){lastLemonBroadcast=now;notify();}}finishIfNeeded();},50).unref();

@@ -15,23 +15,102 @@ const COLOR_HEX={빨강:'#ff5664',노랑:'#ffdf40',보라:'#a66aff',초록:'#45d
 const {towerPosition} = window.ArcadeMath;
 function bombHintHtml(b){const text=b.hint||'';if(!b.hintWord||!text.includes(b.hintWord))return esc(text);const at=text.indexOf(b.hintWord);return esc(text.slice(0,at))+`<span class="bomb-hint-color" style="color:${COLOR_HEX[b.hintInk]||'inherit'}">${esc(b.hintWord)}</span>`+esc(text.slice(at+b.hintWord.length));}
 
-// --- Sound Effects (Web Audio API, 0 latency) ---
-let soundOn=true, audioCtx=null;
-function playTone(freq,dur,type='sine',vol=0.12,delay=0){
- if(!soundOn||isPlayer)return;
+// --- Sound Effects & Arcade BGM Engine (Web Audio API, 0 latency) ---
+let soundOn=true, bgmOn=true, audioCtx=null, bgmTimer=null, bgmStep=0;
+const sfxThrottle={};
+function ensureAudio(){
+ if(isPlayer)return null;
  try{
   if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
   if(audioCtx.state==='suspended')audioCtx.resume();
-  const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
-  osc.type=type;osc.frequency.setValueAtTime(freq,audioCtx.currentTime+delay);
-  gain.gain.setValueAtTime(vol,audioCtx.currentTime+delay);
-  gain.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+delay+dur);
-  osc.connect(gain);gain.connect(audioCtx.destination);
-  osc.start(audioCtx.currentTime+delay);osc.stop(audioCtx.currentTime+delay+dur);
+  return audioCtx;
+ }catch{return null;}
+}
+function playTone(freq,dur,type='sine',vol=0.12,delay=0,slideTo=null,force=false){
+ if((!soundOn&&!force)||isPlayer)return;
+ const ctx=ensureAudio();if(!ctx)return;
+ try{
+  const t0=ctx.currentTime+delay;
+  const osc=ctx.createOscillator(),gain=ctx.createGain();
+  osc.type=type;osc.frequency.setValueAtTime(freq,t0);
+  if(slideTo)osc.frequency.exponentialRampToValueAtTime(Math.max(40,slideTo),t0+dur);
+  gain.gain.setValueAtTime(Math.max(0.0001,vol),t0);
+  gain.gain.exponentialRampToValueAtTime(0.0008,t0+dur);
+  osc.connect(gain);gain.connect(ctx.destination);
+  osc.start(t0);osc.stop(t0+dur+0.01);
  }catch{}
+}
+function canPlay(tag,ms){
+ const now=Date.now();
+ if(now-(sfxThrottle[tag]||0)<ms)return false;
+ sfxThrottle[tag]=now;return true;
 }
 function sfxStart(){playTone(523,0.12,'triangle',0.14,0);playTone(659,0.12,'triangle',0.14,0.11);playTone(784,0.22,'triangle',0.16,0.22);}
 function sfxEnd(){playTone(523,0.14,'sine',0.14,0);playTone(659,0.14,'sine',0.14,0.12);playTone(784,0.14,'sine',0.14,0.24);playTone(1046,0.4,'sine',0.16,0.36);}
+
+// Upbeat festive arcade BGM loop (32 eighth-note steps @ ~136 BPM)
+const BGM_MELODY=[523,0,659,784,880,0,784,659,587,0,698,880,784,0,659,0,523,0,659,784,1046,0,880,784,698,659,587,659,523,0,0,0];
+const BGM_BASS=[131,0,196,0,175,0,196,0,147,0,220,0,196,0,196,0,131,0,196,0,220,0,196,0,175,0,196,0,131,196,131,0];
+function startBgm(){
+ if(isPlayer||!bgmOn||bgmTimer)return;
+ ensureAudio();
+ bgmStep=0;
+ bgmTimer=setInterval(()=>{
+  if(!bgmOn||isPlayer){stopBgm();return;}
+  const m=BGM_MELODY[bgmStep%BGM_MELODY.length];
+  const b=BGM_BASS[bgmStep%BGM_BASS.length];
+  if(m)playTone(m,0.16,'triangle',0.042,0,null,true);
+  if(b)playTone(b,0.18,'sine',0.045,0,null,true);
+  bgmStep++;
+ },215);
+}
+function stopBgm(){
+ if(bgmTimer){clearInterval(bgmTimer);bgmTimer=null;}
+}
+function syncBgm(){
+ if(isPlayer)return;
+ if(bgmOn&&state?.phase==='playing')startBgm();
+ else stopBgm();
+}
+
+window.ArcadeSFX={
+ countdown(n){
+  if(n>0)playTone(587,0.13,'triangle',0.16,0,540);
+  else{playTone(880,0.12,'triangle',0.18,0);playTone(1175,0.26,'triangle',0.18,0.09);}
+ },
+ bakThrow(){
+  if(!canPlay('bak',70))return;
+  const f=280+Math.random()*130;
+  playTone(f,0.065,'triangle',0.11,0,f*1.7);
+ },
+ ropeJump(pass){
+  if(!canPlay(pass?'ropeP':'ropeF',65))return;
+  if(pass)playTone(460,0.13,'triangle',0.13,0,820);
+  else playTone(240,0.24,'sawtooth',0.11,0,95);
+ },
+ relayStep(){
+  if(!canPlay('relayS',95))return;
+  const f=300+Math.random()*70;
+  playTone(f,0.045,'triangle',0.08,0,170);
+ },
+ relayBaton(){
+  if(!canPlay('relayB',200))return;
+  playTone(659,0.09,'triangle',0.14,0);
+  playTone(880,0.09,'triangle',0.14,0.08);
+  playTone(1046,0.16,'triangle',0.15,0.16);
+ },
+ sailTap(res){
+  if(!canPlay('sail',75))return;
+  if(res==='PERFECT'){playTone(880,0.13,'triangle',0.13,0);playTone(1108,0.15,'triangle',0.12,0.05);}
+  else if(res==='GREAT')playTone(659,0.11,'triangle',0.11,0,740);
+  else if(res==='GOOD')playTone(440,0.08,'sine',0.09,0,520);
+  else playTone(180,0.1,'sawtooth',0.07,0,120);
+ },
+ reactPop(){
+  if(!canPlay('react',130))return;
+  playTone(520,0.06,'sine',0.05,0,780);
+ }
+};
 
 // --- Team Overall Scoreboard (stored in localStorage for host) ---
 let teamPoints=JSON.parse(localStorage.getItem('arcade_team_pts')||'{"재무":0,"세무":0,"내부":0}');
@@ -68,7 +147,7 @@ if(isPlayer){
 
 
 function spawnReaction(emoji, name){
- if(isPlayer)return;
+ if(isPlayer)return;window.ArcadeSFX?.reactPop();
  let layer=document.getElementById('reaction-layer');
  if(!layer){layer=document.createElement('div');layer.id='reaction-layer';layer.className='reaction-layer';document.body.appendChild(layer);}
  if(layer.children.length>24)return;
@@ -198,7 +277,7 @@ function hostStage(){if(state.game==='marble')return marbleStage();const g=games
  if(state.phase==='playing' && state.game==='bomb')return hostBomb();
  if(state.phase==='playing')return `<div class="host-stage-game"><div class="eyebrow">ROUND ${state.round} · NOW PLAYING</div><div class="stage-icon">${g.emoji}</div><h2>${g.title} <span class="glow">진행 중!</span></h2><div class="timer" data-clock>${remaining()}초</div><div class="subhead">각자 스마트폰에서 플레이해 주세요</div><div class="rankings">${rankHtml()}</div></div>`;
  return `<div class="stage-icon">★</div><h2>라운드 결과 발표!</h2><p>${g.title} · ROUND ${state.round}</p><div class="rankings">${rankHtml(state.players,8)}</div>`;}
-function hostControls(){return `<button class="btn" data-admin="start" ${state.phase==='playing'?'disabled':''}>${state.phase==='ended'?'다시 시작':'▶ 게임 시작'}</button><button class="btn secondary" id="toggle-lobby">${showLobby?'🎮 게임 화면':'🏠 대기실'}</button><button class="btn secondary" id="open-guide">📖 게임 방법</button><button class="btn secondary" id="open-qr">📱 참가 QR (${state.players.length}/${state.limit})</button><button class="btn secondary" data-admin="finish" ${state.phase!=='playing'?'disabled':''}>종료하기</button><button class="btn secondary" data-admin="reset">대기 화면</button><button class="btn danger" data-admin="clear">참가자 초기화</button><button class="btn secondary" id="open-score">🏆 종합 순위</button><button class="btn secondary" id="toggle-sound">${soundOn?'🔊 소리 켬':'🔇 소리 끔'}</button><button class="btn secondary" id="fullscreen">전체 화면</button>`;}
+function hostControls(){return `<button class="btn" data-admin="start" ${state.phase==='playing'?'disabled':''}>${state.phase==='ended'?'다시 시작':'▶ 게임 시작'}</button><button class="btn secondary" id="toggle-lobby">${showLobby?'🎮 게임 화면':'🏠 대기실'}</button><button class="btn secondary" id="open-guide">📖 게임 방법</button><button class="btn secondary" id="open-qr">📱 참가 QR (${state.players.length}/${state.limit})</button><button class="btn secondary" data-admin="finish" ${state.phase!=='playing'?'disabled':''}>종료하기</button><button class="btn secondary" data-admin="reset">대기 화면</button><button class="btn danger" data-admin="clear">참가자 초기화</button><button class="btn secondary" id="open-score">🏆 종합 순위</button><button class="btn secondary" id="toggle-sound">${soundOn?'🔊 효과음 켬':'🔇 효과음 끔'}</button><button class="btn secondary" id="toggle-bgm">${bgmOn?'🎵 BGM 켬':'🔇 BGM 끔'}</button><button class="btn secondary" id="fullscreen">전체 화면</button>`;}
 function openGuideModal(){
  const g=games.find(x=>x.id===state.game);
  if(!g)return;
@@ -255,10 +334,11 @@ function bindHost(){document.querySelectorAll('[data-select]').forEach(el=>el.ad
  $('open-guide')?.addEventListener('click',openGuideModal);
  $('open-qr')?.addEventListener('click',openQrModal);
  $('open-score')?.addEventListener('click',openScoreboardModal);
- $('toggle-sound')?.addEventListener('click',()=>{soundOn=!soundOn;renderHost();});
+ $('toggle-sound')?.addEventListener('click',()=>{soundOn=!soundOn;if(soundOn)ensureAudio();renderHost();});
+ $('toggle-bgm')?.addEventListener('click',()=>{bgmOn=!bgmOn;syncBgm();renderHost();});
  $('fullscreen')?.addEventListener('click',async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch{toast('이 브라우저에서는 전체 화면을 사용할 수 없습니다.');}});
 }
-async function admin(action,game){if(!key){toast('사회자 주소의 인증 키가 필요합니다.');return;}if(action==='clear'&&!confirm('참가자 전원과 모든 점수를 삭제할까요?'))return;if(action==='select'||action==='start')showLobby=false;
+async function admin(action,game){if(!key){toast('사회자 주소의 인증 키가 필요합니다.');return;}if(action==='clear'&&!confirm('참가자 전원과 모든 점수를 삭제할까요?'))return;if(action==='select'||action==='start'){showLobby=false;ensureAudio();}
  try{const data=await api('/api/admin',{key,action,game});state=data;syncOffset(state);renderHost();}catch(e){toast(e.message);}}
 function saveIdentity(data){identity={id:data.id,secret:data.secret};localStorage.setItem('arcade_player',JSON.stringify(identity));}
 function joinForm(){const g=games.find(g=>g.id===state.game);return titleBlock('함께 <strong>PLAY!</strong> ✦','입장 후 사회자가 시작하면 휴대폰으로 즐길 수 있어요.')+`<div class="player-wrap"><section class="player-box"><div class="player-top"><b>✦ 참가 등록</b><span class="player-tag">${state.players.length} / ${state.limit}명 접속</span></div><div class="waiting-status" style="text-align:center"><div class="waiting-icon">${g.emoji}</div><h2>${g.title}</h2><p class="tiny">${g.guide}</p></div><form id="join-form" class="join-form"><input id="nickname" class="field" maxlength="16" placeholder="이름 또는 별명을 입력하세요" aria-label="참가 이름" required autocomplete="nickname"><select id="team-choice" class="field"><option value="재무">재무</option><option value="세무">세무</option><option value="내부">내부</option></select><button class="btn" type="submit">입장하기 →</button></form><p class="tiny">최대 18명 · 앱 설치 없이 브라우저로 참여</p></section></div>`;}
@@ -270,7 +350,7 @@ function playerContent(){if(!me)return '';const idleReact=(state.phase==='waitin
  if(state.phase==='ended')return `<div class="waiting-icon">★</div><h2>라운드 종료!</h2><p>${'나의 점수: <b class="glow">'+me.score+'점</b>'}</p><div class="mini-rank" style="width:100%">${rankHtml()}</div>${reactBarHtml('결과를 보며 화면에 리액션을 보내보세요!')}<p>사회자가 다음 게임을 선택할 때까지 기다려 주세요.</p>`;
  if(state.game==='mole')return `${timer}<h2>두더지를 잡아라!</h2><div class="moles">${Array.from({length:9},(_,i)=>{const target=me.mole.holes?.find(h=>h.hole===i);return `<button class="hole ${target?'hot':''} ${target?.kind==='gold'?'gold-mole':''}" data-hole="${i}" data-target-id="${target?.id||''}" aria-label="${i+1}번 구멍">${target?'<img src="/icons/mole.svg" alt="두더지">':'·'}</button>`;}).join('')}</div><p>일반 +10점 · 황금 +25점 · 빠른 반응과 연속 성공 보너스</p><p id="mole-combo">${me.mole.combo||0}연속 콤보 · 12초부터 두 마리 등장!</p>`;
  if(state.game==='tower')return `${timer}<h2>어긋나지 않게, 더 높이 쌓으세요!</h2><div class="tower-wrap"><div class="tower-stack" id="tower-stack"></div><div class="moving-block" id="moving-block"></div></div><div class="tower-level">${me.tower.level}층 · 블록 크기는 그대로!</div><button class="btn wide" id="stack-btn">✋ 지금 쌓기!</button><p>각 층의 위치가 남습니다. 많이 빗나가면 탑이 무너져요.</p>`;
- if(state.game==='bomb')return `<div class="bomb-header"><span class="player-tag">${me.bomb.count}개 해체</span><span>${me.bomb.dead?'💥 탈락':'⏱ 남은 시간'}</span></div><div class="bomb-timer" id="bomb-timer">${me.bomb.dead?'0.0':((me.bomb.deadline-serverNow())/1000).toFixed(1)}</div><div class="bomb-bar"><div id="bomb-bar-fill" style="width:${Math.max(0,Math.min(100,(me.bomb.deadline-serverNow())/Math.max(1,me.bomb.limit)*100))}%"></div></div><h2>${me.bomb.dead?'한 번 실패! 여기서 종료':'힌트를 보고 전선을 고르세요!'}</h2><p class="bomb-hint">${me.bomb.dead?'해체한 폭탄 '+me.bomb.count+'개 · '+esc(me.bomb.last):bombHintHtml(me.bomb)}</p><div class="bomb-wires">${me.bomb.wires.map((c,i)=>`<button class="bomb-wire" data-wire="${i}" style="--wire:${({빨강:'#ff5664',노랑:'#ffdf40',보라:'#a66aff',초록:'#45d89a',파랑:'#54acff'})[c]}" ${me.bomb.dead?'disabled':''} aria-label="위에서 ${i+1}번째 ${c} 전선"><span class="wire-end"></span><span class="wire-line"></span><span class="wire-end"></span></button>`).join('')}</div><p>글씨 색에 속지 마세요! 글자로 쓰인 색상이 정답 · 제한시간은 점점 짧아집니다 · 오답/시간초과 = 탈락</p>`;
+ if(state.game==='bomb')return `<div class="bomb-header"><span class="player-tag">${me.bomb.count}개 해체</span><span>${me.bomb.dead?'💥 탈락':'⏱ 남은 시간'}</span></div><div class="bomb-timer" id="bomb-timer">${me.bomb.dead?'0.0':((me.bomb.deadline-serverNow())/1000).toFixed(1)}</div><div class="bomb-bar"><div id="bomb-bar-fill" style="width:${Math.max(0,Math.min(100,(me.bomb.deadline-serverNow())/Math.max(1,me.bomb.limit)*100))}%"></div></div><h2>${me.bomb.dead?'한 번 실패! 여기서 종료':'힌트를 보고 전선을 고르세요!'}</h2><p class="bomb-hint">${me.bomb.dead?'해체한 폭탄 '+me.bomb.count+'개 · '+esc(me.bomb.last):bombHintHtml(me.bomb)}</p><div class="bomb-wires">${me.bomb.wires.map((c,i)=>`<button class="bomb-wire" data-wire="${i}" style="--wire:${({빨강:'#ff5664',노랑:'#ffdf40',보라:'#a66aff',초록:'#45d89a',파랑:'#54acff'})[c]}" ${me.bomb.dead?'disabled':''} aria-label="위에서 ${i+1}번째 ${c} 전선"><span class="wire-end"></span><span class="wire-line"></span><span class="wire-end"></span></button>`).join('')}</div>${me.bomb.dead?reactBarHtml('관전하며 화면에 리액션을 보내보세요!'):'<p>글씨 색에 속지 마세요! 글자로 쓰인 색상이 정답 · 제한시간은 점점 짧아집니다 · 오답/시간초과 = 탈락</p>'}`;
  if(state.game==='tap')return `${timer}<h2>속도 한계에 도전!</h2><button class="tap-button" id="tap-btn">TAP!</button><p>매번 누를 때마다 +1점</p>`;
  return `${timer}<h2>초록 눈금 안에 게이지를 유지!</h2><div class="lemon-game"><div class="lemon-hold-meter"><div id="lemon-fill" class="lemon-hold-fill"></div><div class="lemon-target-band" id="lemon-target-band"></div></div><div class="lemon-main"><div class="lemon-time" id="lemon-time">0%</div><p>누르면 올라가고 · 떼면 내려갑니다.<br>표시된 구간 안에 오래 있어야 점수 획득!</p><div id="lemon-feedback" class="lemon-feedback">목표 구간에 유지할 때만 점수가 쌓입니다.</div></div></div><button class="btn wide lemon-press" id="lemon-press">꾹 누르면 상승 ↑ · 떼면 하강 ↓</button><p><span id="lemon-target-text">목표 확인 중</span> · 구간 유지 ${(me.lemon.zoneMs/1000).toFixed(1)}초 · 5초마다 눈금 변경</p>`;
 }
@@ -305,11 +385,11 @@ function subscribe(){const events=new EventSource('/api/events');events.onopen=(
  const needsUpdate=!state||next.game!==state.game||next.phase!==state.phase||next.round!==state.round||next.players.length!==state.players.length;
  state=next;syncOffset(state);
  if(!isPlayer){
-  if(needsUpdate){if(next.phase==='playing')sfxStart();else if(next.phase==='ended')sfxEnd();renderHost();}
+  if(needsUpdate){if(next.phase==='playing'){sfxStart();}else if(next.phase==='ended'){sfxEnd();}syncBgm();renderHost();}
   else if(state.game==='lemon'&&state.phase==='playing')syncHostLemonScores();
   else if(['tower','bomb'].includes(state.game)&&state.phase==='playing'){const stage=document.querySelector('.stage');if(stage)stage.innerHTML=hostStage();}
   else if(state.game!=='marble'){const ranks=document.querySelector('.stage .rankings');if(ranks)ranks.innerHTML=rankHtml(state.players,state.phase==='ended'?8:5);}
- } else if(identity&&needsUpdate){renderPlayer();refreshMe();}else if(!identity)renderPlayer();
+ } else if(identity&&needsUpdate){renderPlayer();if(state.phase==='ended')window.scrollTo({top:0,behavior:'smooth'});refreshMe();}else if(!identity)renderPlayer();
  }catch(e){console.error(e);}};events.onerror=()=>setConnection(false);}
 function towerAnimation(){if(!isPlayer||state?.phase!=='playing'||state.game!=='tower'||!me)return;
  const wrap=$('tower-stack'),moving=$('moving-block');if(!wrap||!moving)return;

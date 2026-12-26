@@ -24,8 +24,22 @@ function playerRender(){if(!auth){$('#root').innerHTML=`<div class="shell">${com
 $('#root').innerHTML=`<div class="shell">${commonHeader()}<section class="panel"><div class="eyebrow">PERFECT 100 · GREAT 70 · GOOD 40</div><h2>중앙 황금 구간을 노려 터치!</h2><p class="info">화살표는 자동으로 왕복합니다. 누를 때마다 배가 전진합니다.</p><div class="gauge"><div class="needle" id="needle"></div></div><div class="feedback" id="feedback"></div><button class="btn hit" id="hit">⛵ 지금 전진!</button><p class="info" id="status"></p></section></div>`;$('#hit').addEventListener('pointerdown',async e=>{e.preventDefault();navigator.vibrate?.(15);try{const j=await api('tap',auth);feedback=j.result;state=j.snapshot;$('#feedback').textContent=feedback+' · +'+j.gained.toFixed(1)+'m';$('#feedback').className='feedback '+(feedback==='PERFECT'?'gold':'blue');}catch(err){if(err.message!=='잠시 후 다시 눌러주세요.')$('#feedback').textContent=err.message;}});}
 async function act(action,more={}){try{state=await api(action,{key,...more});hostRender();}catch(err){alert(err.message);}}
 function animate(){if(!state)return;const now=Date.now()+offset;const elapsed=Math.max(0,(now-state.startedAt)/1000);const e=$('#elapsed');if(e)e.textContent=(state.phase==='waiting'?'0.0':elapsed.toFixed(1))+'초';if(host){teams.forEach((t,i)=>{const b=$('#b'+i),d=$('#d'+i);if(b){const lane=b.parentElement;const max=Math.max(0,lane.clientWidth-b.clientWidth-35);b.style.left=(max*Math.min(1,(state.distance[t]||0)/1000))+'px';}if(d)d.textContent=Math.max(0,1000-(state.distance[t]||0)).toFixed(1)+'m 남음';});const rank=$('#rank');if(rank)rank.innerHTML=order().map((r,i)=>`<div>${i===0?'👑 ':''}${i+1}위 ${r.team} · ${r.d.toFixed(1)}m</div>`).join('');}else{const needle=$('#needle');if(needle){const player=state.entrants.find(p=>p.id===auth?.id);const phase=((Math.max(0,(now-(player?.epoch||state.startedAt))/1000)*(player?.speed||1.25))%2+2)%2;needle.style.left=((phase<=1?phase:2-phase)*100)+'%';}const btn=$('#hit');if(btn)btn.disabled=state.phase!=='playing'&&!(state.phase==='countdown'&&now>=state.startedAt);const st=$('#status');if(st)st.textContent=state.phase==='ended'?`🏆 ${state.winner}팀 우승!`:state.phase==='waiting'?'사회자의 시작을 기다리는 중':state.phase==='countdown'?'잠시 후 출발!':'터치 간격 0.42초 · 정확하게 누르세요';}
-const overlay=$('#overlay');if(overlay){let html='';if(state.phase==='countdown'&&now<state.startedAt)html=`<div class="overlay">${Math.ceil((state.startedAt-now)/1000)}</div>`;if(state.phase==='ended')html=`<div class="overlay"><div class="confetti"></div><div class="winner">🏆 ${esc(state.winner)}팀 우승!<div style="font-size:28px">${order().map((r,i)=>`${i+1}위 ${r.team} ${r.d.toFixed(1)}m`).join(' · ')}</div></div></div>`;overlay.innerHTML=html;}const oc=$('#ocean');if(oc)oc.classList.toggle('rowing',state.phase==='playing');requestAnimationFrame(animate);}
-async function poll(){try{const s=await api('state');offset=s.serverNow-Date.now();state=s;if(s.version!==lastVersion){lastVersion=s.version;if(host){if(!$('#ocean'))hostRender();syncCrew();}else if(!$('#needle'))playerRender();}}catch(e){console.warn(e.message);}}
+const overlay=$('#overlay');if(overlay){let html='';if(state.phase==='countdown'&&now<state.startedAt){const cn=Math.ceil((state.startedAt-now)/1000);html=`<div class="overlay">${cn}</div>`;if(host&&window._sailCd!==cn){window._sailCd=cn;window.parent?.ArcadeSFX?.countdown(cn);}}else if(host&&window._sailCd>0&&state.phase==='playing'){window._sailCd=0;window.parent?.ArcadeSFX?.countdown(0);}if(state.phase==='ended')html=`<div class="overlay"><div class="confetti"></div><div class="winner">🏆 ${esc(state.winner)}팀 우승!<div style="font-size:28px">${order().map((r,i)=>`${i+1}위 ${r.team} ${r.d.toFixed(1)}m`).join(' · ')}</div></div></div>`;overlay.innerHTML=html;}const oc=$('#ocean');if(oc)oc.classList.toggle('rowing',state.phase==='playing');requestAnimationFrame(animate);}
+async function poll(){try{const s=await api('state');offset=s.serverNow-Date.now();state=s;if(s.version!==lastVersion){lastVersion=s.version;if(host){
+ if(!$('#ocean'))hostRender();
+ syncCrew();
+ if(s.phase==='playing'&&Array.isArray(s.events)){
+  const lastAt=window._lastSailEvAt||0;
+  let maxAt=lastAt;
+  for(const ev of s.events){
+   if(ev.at>lastAt){
+    if(ev.at>maxAt)maxAt=ev.at;
+    window.parent?.ArcadeSFX?.sailTap(ev.result);
+   }
+  }
+  window._lastSailEvAt=maxAt;
+ }else if(s.phase==='waiting'||s.phase==='countdown'){window._lastSailEvAt=0;}
+}else if(!$('#needle'))playerRender();}}catch(e){console.warn(e.message);}}
 (async()=>{await poll();if(!host){const old=JSON.parse(localStorage.getItem('arcade_player')||'null');if(old){try{auth=await api('sync',old);localStorage.setItem('sail_auth',JSON.stringify(auth));}catch(e){console.warn(e.message);}}playerRender();}requestAnimationFrame(animate);setInterval(poll,180);})();
 
 // Participant countdown: synced to server time, without rebuilding the input buttons.

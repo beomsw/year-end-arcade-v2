@@ -1,7 +1,7 @@
 'use strict';
 const teams=['재무','세무','내부'];
 const defaults={reference:6,rate:4,seconds:10,target:240,normalize:true,sound:true};
-const state={phase:'waiting',startedAt:0,endsAt:0,winner:null,counts:{},clicks:{재무:0,세무:0,내부:0},players:[],lastClick:{},events:[],eventSeq:0,events:[],eventSeq:0,version:0,settings:{...defaults}};
+const state={phase:'waiting',startedAt:0,endsAt:0,winner:null,counts:{},clicks:{재무:0,세무:0,내부:0},players:[],lastClick:{},events:[],eventSeq:0,version:0,settings:{...defaults}};
 function fail(s){throw Error(s)}
 function scores(){return Object.fromEntries(teams.map(t=>[t,state.counts[t]?state.clicks[t]*(state.settings.normalize?state.settings.reference/state.counts[t]:1):0]));}
 function snapshot(){return {phase:state.phase,startedAt:state.startedAt,endsAt:state.endsAt,winner:state.winner,counts:state.counts,clicks:state.clicks,players:state.players,events:state.events.slice(-40),version:state.version,settings:state.settings,scores:scores(),serverNow:Date.now()};}
