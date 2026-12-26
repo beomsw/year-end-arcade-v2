@@ -16,7 +16,62 @@ const {towerPosition} = window.ArcadeMath;
 function bombHintHtml(b){const text=b.hint||'';if(!b.hintWord||!text.includes(b.hintWord))return esc(text);const at=text.indexOf(b.hintWord);return esc(text.slice(0,at))+`<span class="bomb-hint-color" style="color:${COLOR_HEX[b.hintInk]||'inherit'}">${esc(b.hintWord)}</span>`+esc(text.slice(at+b.hintWord.length));}
 
 // --- Sound Effects & Arcade BGM Engine (Web Audio API, 0 latency) ---
-let soundOn=true, bgmOn=true, audioCtx=null, bgmTimer=null, bgmStep=0;
+let soundOn=true, bgmOn=true, masterVol=Number(localStorage.getItem('arcade_vol')??0.7), audioCtx=null;
+if(!Number.isFinite(masterVol)||masterVol<0||masterVol>1)masterVol=0.7;
+
+const BGM_TRACKS=['/audio/track1.mp3','/audio/track2.mp3','/audio/track3.mp3','/audio/track4.mp3'];
+const BGM_DUCK_RATIO=0.25; // 게임 진행 중 배경음악 음량 비율 (25%)
+let playlistAudio=null, playlistIdx=0, playlistStarted=false, bgmFadeRaf=null, lastBgmDuck=null;
+
+function getPlaylistAudio(){
+ if(isPlayer)return null;
+ if(!playlistAudio){
+  playlistAudio=new Audio(BGM_TRACKS[playlistIdx]);
+  playlistAudio.preload='auto';
+  playlistAudio.volume=masterVol;
+  playlistAudio.addEventListener('ended',()=>{
+   playlistIdx=(playlistIdx+1)%BGM_TRACKS.length;
+   playlistAudio.src=BGM_TRACKS[playlistIdx];
+   playlistAudio.volume=targetBgmVol();
+   if(bgmOn&&playlistStarted)playlistAudio.play().catch(()=>{});
+  });
+ }
+ return playlistAudio;
+}
+function targetBgmVol(){
+ const ducked=state?.phase==='playing';
+ return Math.max(0,Math.min(1,masterVol*(ducked?BGM_DUCK_RATIO:1)));
+}
+function fadeBgmTo(target,duration=1000){
+ if(!playlistAudio)return;
+ if(bgmFadeRaf)cancelAnimationFrame(bgmFadeRaf);
+ const startVol=playlistAudio.volume;
+ const startTime=performance.now();
+ const step=now=>{
+  const t=Math.min(1,(now-startTime)/duration);
+  playlistAudio.volume=Math.max(0,Math.min(1,startVol+(target-startVol)*t));
+  if(t<1)bgmFadeRaf=requestAnimationFrame(step);
+  else bgmFadeRaf=null;
+ };
+ bgmFadeRaf=requestAnimationFrame(step);
+}
+function applyMasterVolume(){
+ if(bgmFadeRaf){cancelAnimationFrame(bgmFadeRaf);bgmFadeRaf=null;}
+ if(playlistAudio)playlistAudio.volume=targetBgmVol();
+}
+function tryPlayPlaylist(){
+ const aud=getPlaylistAudio();
+ if(!aud||!bgmOn||!playlistStarted)return;
+ if(aud.paused){
+  aud.volume=targetBgmVol();
+  aud.play().catch(()=>{});
+ }
+}
+if(!isPlayer){
+ const unlockBgm=()=>{ensureAudio();tryPlayPlaylist();};
+ document.addEventListener('pointerdown',unlockBgm);
+ document.addEventListener('keydown',unlockBgm);
+}
 const sfxThrottle={};
 function ensureAudio(){
  if(isPlayer)return null;
@@ -34,7 +89,7 @@ function playTone(freq,dur,type='sine',vol=0.12,delay=0,slideTo=null,force=false
   const osc=ctx.createOscillator(),gain=ctx.createGain();
   osc.type=type;osc.frequency.setValueAtTime(freq,t0);
   if(slideTo)osc.frequency.exponentialRampToValueAtTime(Math.max(40,slideTo),t0+dur);
-  gain.gain.setValueAtTime(Math.max(0.0001,vol),t0);
+  gain.gain.setValueAtTime(Math.max(0.0001,vol*masterVol),t0);
   gain.gain.exponentialRampToValueAtTime(0.0008,t0+dur);
   osc.connect(gain);gain.connect(ctx.destination);
   osc.start(t0);osc.stop(t0+dur+0.01);
@@ -48,29 +103,26 @@ function canPlay(tag,ms){
 function sfxStart(){playTone(523,0.12,'triangle',0.14,0);playTone(659,0.12,'triangle',0.14,0.11);playTone(784,0.22,'triangle',0.16,0.22);}
 function sfxEnd(){playTone(523,0.14,'sine',0.14,0);playTone(659,0.14,'sine',0.14,0.12);playTone(784,0.14,'sine',0.14,0.24);playTone(1046,0.4,'sine',0.16,0.36);}
 
-// Upbeat festive arcade BGM loop (32 eighth-note steps @ ~136 BPM)
-const BGM_MELODY=[523,0,659,784,880,0,784,659,587,0,698,880,784,0,659,0,523,0,659,784,1046,0,880,784,698,659,587,659,523,0,0,0];
-const BGM_BASS=[131,0,196,0,175,0,196,0,147,0,220,0,196,0,196,0,131,0,196,0,220,0,196,0,175,0,196,0,131,196,131,0];
-function startBgm(){
- if(isPlayer||!bgmOn||bgmTimer)return;
- ensureAudio();
- bgmStep=0;
- bgmTimer=setInterval(()=>{
-  if(!bgmOn||isPlayer){stopBgm();return;}
-  const m=BGM_MELODY[bgmStep%BGM_MELODY.length];
-  const b=BGM_BASS[bgmStep%BGM_BASS.length];
-  if(m)playTone(m,0.16,'triangle',0.042,0,null,true);
-  if(b)playTone(b,0.18,'sine',0.045,0,null,true);
-  bgmStep++;
- },215);
-}
-function stopBgm(){
- if(bgmTimer){clearInterval(bgmTimer);bgmTimer=null;}
-}
 function syncBgm(){
  if(isPlayer)return;
- if(bgmOn&&state?.phase==='playing')startBgm();
- else stopBgm();
+ const hasPlayer=(state?.players?.length||0)>=1;
+ if(hasPlayer&&!playlistStarted)playlistStarted=true;
+ const aud=getPlaylistAudio();
+ if(!aud)return;
+ if(!bgmOn||!playlistStarted){
+  if(bgmFadeRaf){cancelAnimationFrame(bgmFadeRaf);bgmFadeRaf=null;}
+  if(!aud.paused)aud.pause();
+  return;
+ }
+ const ducked=state?.phase==='playing';
+ if(aud.paused){
+  aud.volume=targetBgmVol();
+  aud.play().catch(()=>{});
+  lastBgmDuck=ducked;
+ }else if(lastBgmDuck!==ducked){
+  lastBgmDuck=ducked;
+  fadeBgmTo(targetBgmVol(),1000);
+ }
 }
 
 window.ArcadeSFX={
@@ -277,7 +329,7 @@ function hostStage(){if(state.game==='marble')return marbleStage();const g=games
  if(state.phase==='playing' && state.game==='bomb')return hostBomb();
  if(state.phase==='playing')return `<div class="host-stage-game"><div class="eyebrow">ROUND ${state.round} · NOW PLAYING</div><div class="stage-icon">${g.emoji}</div><h2>${g.title} <span class="glow">진행 중!</span></h2><div class="timer" data-clock>${remaining()}초</div><div class="subhead">각자 스마트폰에서 플레이해 주세요</div><div class="rankings">${rankHtml()}</div></div>`;
  return `<div class="stage-icon">★</div><h2>라운드 결과 발표!</h2><p>${g.title} · ROUND ${state.round}</p><div class="rankings">${rankHtml(state.players,8)}</div>`;}
-function hostControls(){return `<button class="btn" data-admin="start" ${state.phase==='playing'?'disabled':''}>${state.phase==='ended'?'다시 시작':'▶ 게임 시작'}</button><button class="btn secondary" id="toggle-lobby">${showLobby?'🎮 게임 화면':'🏠 대기실'}</button><button class="btn secondary" id="open-guide">📖 게임 방법</button><button class="btn secondary" id="open-qr">📱 참가 QR (${state.players.length}/${state.limit})</button><button class="btn secondary" data-admin="finish" ${state.phase!=='playing'?'disabled':''}>종료하기</button><button class="btn secondary" data-admin="reset">대기 화면</button><button class="btn danger" data-admin="clear">참가자 초기화</button><button class="btn secondary" id="open-score">🏆 종합 순위</button><button class="btn secondary" id="toggle-sound">${soundOn?'🔊 효과음 켬':'🔇 효과음 끔'}</button><button class="btn secondary" id="toggle-bgm">${bgmOn?'🎵 BGM 켬':'🔇 BGM 끔'}</button><button class="btn secondary" id="fullscreen">전체 화면</button>`;}
+function hostControls(){return `<button class="btn" data-admin="start" ${state.phase==='playing'?'disabled':''}>${state.phase==='ended'?'다시 시작':'▶ 게임 시작'}</button><button class="btn secondary" id="toggle-lobby">${showLobby?'🎮 게임 화면':'🏠 대기실'}</button><button class="btn secondary" id="open-guide">📖 게임 방법</button><button class="btn secondary" id="open-qr">📱 참가 QR (${state.players.length}/${state.limit})</button><button class="btn secondary" data-admin="finish" ${state.phase!=='playing'?'disabled':''}>종료하기</button><button class="btn secondary" id="open-score">🏆 종합 순위</button><button class="btn secondary" id="toggle-sound">${soundOn?'🔊 효과음 켬':'🔇 효과음 끔'}</button><button class="btn secondary" id="toggle-bgm">${bgmOn?'🎵 BGM 켬':'🔇 BGM 끔'}</button><div class="vol-control" title="전체 음량 조절"><span>🔉</span><input type="range" id="vol-slider" min="0" max="100" value="${Math.round(masterVol*100)}" aria-label="음량 조절"><b id="vol-val">${Math.round(masterVol*100)}%</b></div><button class="btn secondary" id="fullscreen">전체 화면</button>`;}
 function openGuideModal(){
  const g=games.find(x=>x.id===state.game);
  if(!g)return;
@@ -336,6 +388,12 @@ function bindHost(){document.querySelectorAll('[data-select]').forEach(el=>el.ad
  $('open-score')?.addEventListener('click',openScoreboardModal);
  $('toggle-sound')?.addEventListener('click',()=>{soundOn=!soundOn;if(soundOn)ensureAudio();renderHost();});
  $('toggle-bgm')?.addEventListener('click',()=>{bgmOn=!bgmOn;syncBgm();renderHost();});
+ $('vol-slider')?.addEventListener('input',e=>{
+  masterVol=Math.max(0,Math.min(1,Number(e.target.value)/100));
+  localStorage.setItem('arcade_vol',String(masterVol));
+  applyMasterVolume();
+  const vv=$('vol-val');if(vv)vv.textContent=Math.round(masterVol*100)+'%';
+ });
  $('fullscreen')?.addEventListener('click',async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch{toast('이 브라우저에서는 전체 화면을 사용할 수 없습니다.');}});
 }
 async function admin(action,game){if(!key){toast('사회자 주소의 인증 키가 필요합니다.');return;}if(action==='clear'&&!confirm('참가자 전원과 모든 점수를 삭제할까요?'))return;if(action==='select'||action==='start'){showLobby=false;ensureAudio();}
@@ -435,5 +493,5 @@ function liveAnimation(){
   }
  }
 }
-async function init(){try{config=await api('/api/config'+(key?'?key='+encodeURIComponent(key):''));state=config.state;syncOffset(state);if(isPlayer){try{identity=JSON.parse(localStorage.getItem('arcade_player')||'null');}catch{identity=null;}if(identity)await refreshMe();else renderPlayer();refreshTimer=setInterval(()=>{if(identity&&state.phase==='playing'&&!busy&&!lemonHeld)refreshMe();},200);}else renderHost();subscribe();clockTimer=setInterval(()=>{updateClock();towerAnimation();liveAnimation();},60);}catch(e){$('app').innerHTML=`<div class="loading"><h2>서버 연결 오류</h2><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">다시 시도</button></div>`;}}
+async function init(){try{config=await api('/api/config'+(key?'?key='+encodeURIComponent(key):''));state=config.state;syncOffset(state);if(isPlayer){try{identity=JSON.parse(localStorage.getItem('arcade_player')||'null');}catch{identity=null;}if(identity)await refreshMe();else renderPlayer();refreshTimer=setInterval(()=>{if(identity&&state.phase==='playing'&&!busy&&!lemonHeld)refreshMe();},200);}else{renderHost();syncBgm();}subscribe();clockTimer=setInterval(()=>{updateClock();towerAnimation();liveAnimation();},60);}catch(e){$('app').innerHTML=`<div class="loading"><h2>서버 연결 오류</h2><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">다시 시도</button></div>`;}}
 init();

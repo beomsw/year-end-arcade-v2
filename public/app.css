@@ -707,3 +707,27 @@ body:not(.player) .host-iframe {
   80% { opacity: 1; }
   100% { transform: translateY(-420px) scale(0.95); opacity: 0; }
 }
+
+/* 사회자 음량 조절 슬라이더 */
+.vol-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #202b44;
+  border: 1px solid #3c4f73;
+  border-radius: 12px;
+  padding: 5px 11px;
+  font-size: 13px;
+  color: #e6f0ff;
+}
+.vol-control input[type="range"] {
+  width: 78px;
+  accent-color: #67e5be;
+  cursor: pointer;
+}
+.vol-control b {
+  min-width: 34px;
+  text-align: right;
+  font-size: 12px;
+  color: #ffdf7a;
+}
