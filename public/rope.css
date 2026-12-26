@@ -123,3 +123,20 @@ html, body {
   stroke: #ffd97d;
   stroke-width: 3;
 }
+
+.wrap { padding: 8px 14px !important; }
+.board.compact-board { gap: 10px !important; margin-bottom: 10px !important; }
+.team.compact-team {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 10px 16px !important;
+  border-radius: 14px !important;
+}
+.ct-name { font-size: 18px; font-weight: 900; }
+.ct-name small { font-size: 13px; opacity: 0.8; font-weight: 700; }
+.ct-score { font-size: 22px; font-weight: 900; color: #ffdf7a; }
+.ct-rank { font-size: 15px; font-weight: 800; background: rgba(255,255,255,0.12); padding: 3px 10px; border-radius: 10px; }
+.panel { padding: 10px 14px !important; margin: 0 !important; }
+.arena { height: clamp(320px, calc(100vh - 140px), 470px) !important; min-height: 300px !important; }
+.jumpbtn:active { transform: scale(0.96); }

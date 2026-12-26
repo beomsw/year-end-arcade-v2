@@ -483,3 +483,110 @@ body:not(.player) .controls .btn {
 body:not(.player) .host-iframe {
   height: clamp(500px, calc(100vh - 235px), 740px) !important;
 }
+
+/* 게임 선택 버튼: 이모티콘/시간 제거, 이름 잘림 없이 크고 선명하게 */
+.game-tile.text-only-tile {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 10px 8px !important;
+  min-height: 46px !important;
+  border-radius: 12px !important;
+  text-align: center !important;
+}
+.game-tile.text-only-tile .tile-name {
+  font-size: 16px !important;
+  font-weight: 900 !important;
+  line-height: 1.2 !important;
+  margin: 0 !important;
+  white-space: nowrap !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+
+/* 폭탄 해체 생존자 카운터 & 탈락 효과 */
+.bomb-survivor-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #102644;
+  border: 1px solid #355d87;
+  border-radius: 14px;
+  padding: 12px 20px;
+  margin-bottom: 14px;
+  font-size: 20px;
+  font-weight: 800;
+}
+.survivor-count {
+  color: #67e5be;
+  font-size: 24px;
+}
+.bomb-player.is-dead {
+  opacity: 0.48;
+  filter: grayscale(0.7);
+}
+
+/* 개인전 순위 막대 게이지 */
+.rank.rank-bar-item {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.rank-bar-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(90deg, rgba(103, 229, 190, 0.22), rgba(84, 172, 255, 0.32));
+  z-index: 0;
+  transition: width 0.25s ease;
+}
+.rank-left, .rank-right {
+  position: relative;
+  z-index: 1;
+}
+
+/* 팀별 종합 스코어보드 모달 */
+.team-score-list {
+  display: grid;
+  gap: 12px;
+}
+.team-score-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #142c4c;
+  border: 1px solid #355d87;
+  border-radius: 14px;
+  padding: 14px 18px;
+  gap: 12px;
+}
+.ts-rank {
+  font-size: 20px;
+  font-weight: 900;
+  min-width: 110px;
+}
+.ts-stars {
+  flex: 1;
+  font-size: 20px;
+  color: #ffdf60;
+}
+.ts-stars b {
+  color: #fff;
+  margin-left: 6px;
+}
+.ts-btns {
+  display: flex;
+  gap: 6px;
+}
+.ts-btns .btn {
+  padding: 6px 12px !important;
+  font-size: 14px !important;
+}
+
+/* 버튼 눌림 손맛 */
+.hole:active, .bomb-wire:active {
+  transform: scale(0.95);
+}

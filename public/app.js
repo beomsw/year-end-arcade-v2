@@ -14,6 +14,58 @@ const games = [
 const COLOR_HEX={빨강:'#ff5664',노랑:'#ffdf40',보라:'#a66aff',초록:'#45d89a',파랑:'#54acff'};
 const {towerPosition} = window.ArcadeMath;
 function bombHintHtml(b){const text=b.hint||'';if(!b.hintWord||!text.includes(b.hintWord))return esc(text);const at=text.indexOf(b.hintWord);return esc(text.slice(0,at))+`<span class="bomb-hint-color" style="color:${COLOR_HEX[b.hintInk]||'inherit'}">${esc(b.hintWord)}</span>`+esc(text.slice(at+b.hintWord.length));}
+
+// --- Sound Effects (Web Audio API, 0 latency) ---
+let soundOn=true, audioCtx=null;
+function playTone(freq,dur,type='sine',vol=0.12,delay=0){
+ if(!soundOn||isPlayer)return;
+ try{
+  if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended')audioCtx.resume();
+  const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+  osc.type=type;osc.frequency.setValueAtTime(freq,audioCtx.currentTime+delay);
+  gain.gain.setValueAtTime(vol,audioCtx.currentTime+delay);
+  gain.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+delay+dur);
+  osc.connect(gain);gain.connect(audioCtx.destination);
+  osc.start(audioCtx.currentTime+delay);osc.stop(audioCtx.currentTime+delay+dur);
+ }catch{}
+}
+function sfxStart(){playTone(523,0.12,'triangle',0.14,0);playTone(659,0.12,'triangle',0.14,0.11);playTone(784,0.22,'triangle',0.16,0.22);}
+function sfxEnd(){playTone(523,0.14,'sine',0.14,0);playTone(659,0.14,'sine',0.14,0.12);playTone(784,0.14,'sine',0.14,0.24);playTone(1046,0.4,'sine',0.16,0.36);}
+
+// --- Team Overall Scoreboard (stored in localStorage for host) ---
+let teamPoints=JSON.parse(localStorage.getItem('arcade_team_pts')||'{"재무":0,"세무":0,"내부":0}');
+function saveTeamPoints(){localStorage.setItem('arcade_team_pts',JSON.stringify(teamPoints));}
+function openScoreboardModal(){
+ document.getElementById('score-modal')?.remove();
+ const modal=document.createElement('div');
+ modal.id='score-modal';modal.className='guide-modal';
+ const renderInner=()=>{
+  const list=['재무','세무','내부'].map(t=>({team:t,pts:teamPoints[t]||0})).sort((a,b)=>b.pts-a.pts);
+  modal.innerHTML=`<div class="guide-box" style="width:min(620px,94vw)"><div class="guide-head"><h2>🏆 팀별 종합 스코어보드</h2><button class="btn secondary" id="close-score">✕ 닫기</button></div><div class="team-score-list">${list.map((r,i)=>`<div class="team-score-row"><div class="ts-rank">${i===0?'🥇':i===1?'🥈':'🥉'} ${r.team}팀</div><div class="ts-stars">${'★'.repeat(Math.min(10,r.pts))||'<span style="opacity:.4">0점</span>'} <b>${r.pts}점</b></div><div class="ts-btns"><button class="btn secondary" data-pt-team="${r.team}" data-pt-delta="-1">-1</button><button class="btn" data-pt-team="${r.team}" data-pt-delta="1">+1</button></div></div>`).join('')}</div><div style="margin-top:16px;text-align:right"><button class="btn danger" id="reset-team-pts">점수 초기화</button></div></div>`;
+  modal.querySelector('#close-score')?.addEventListener('click',()=>modal.remove());
+  modal.querySelector('#reset-team-pts')?.addEventListener('click',()=>{if(confirm('팀 종합 점수를 초기화할까요?')){teamPoints={재무:0,세무:0,내부:0};saveTeamPoints();renderInner();}});
+  modal.querySelectorAll('[data-pt-team]').forEach(b=>b.addEventListener('click',()=>{
+   const t=b.dataset.ptTeam,d=Number(b.dataset.ptDelta);
+   teamPoints[t]=Math.max(0,(teamPoints[t]||0)+d);saveTeamPoints();renderInner();
+  }));
+ };
+ renderInner();
+ modal.addEventListener('click',e=>{if(e.target===modal)modal.remove();});
+ document.body.appendChild(modal);
+}
+
+// --- Wake Lock for Player Smartphones (prevent screen sleep) ---
+let wakeLock=null;
+async function requestWakeLock(){
+ if(!isPlayer||!('wakeLock' in navigator))return;
+ try{wakeLock=await navigator.wakeLock.request('screen');}catch{}
+}
+if(isPlayer){
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')requestWakeLock();});
+ document.addEventListener('pointerdown',()=>{if(!wakeLock)requestWakeLock();},{once:true});
+}
+
 let marbleFrame=null;
 let state=null, config=null, me=null, identity=null, busy=false, lastGame='', toastTimer=null, clockTimer=null, refreshTimer=null, bounce=0, lemonHeld=false, lemonPending=null;
 let serverOffset=0, showLobby=true;
@@ -40,20 +92,20 @@ const remaining=()=>{
       )
     : '∞';
 };
-const rankHtml=(list=state?.players||[],max=5)=>list.slice(0,max).map((p,i)=>{const rank=list.findIndex(q=>q.score===p.score)+1;const tied=list.filter(q=>q.score===p.score).length>1;return `<div class="rank"><span>${tied?'공동 ':''}${rank}위 ${esc(p.name)}</span><b>${p.score.toLocaleString()}점</b></div>`;}).join('')||'<p class="tiny">아직 점수가 없어요.</p>';
+const rankHtml=(list=state?.players||[],max=5)=>{const topScore=Math.max(1,...list.map(p=>p.score||0));return list.slice(0,max).map((p,i)=>{const rank=list.findIndex(q=>q.score===p.score)+1;const tied=list.filter(q=>q.score===p.score).length>1;const medal=rank===1?'🥇 ':rank===2?'🥈 ':rank===3?'🥉 ':'';const pct=Math.max(4,Math.round((p.score/topScore)*100));return `<div class="rank rank-bar-item"><div class="rank-bar-fill" style="width:${pct}%"></div><span class="rank-left">${medal}${tied?'공동 ':''}${rank}위 ${esc(p.name)}</span><b class="rank-right">${p.score.toLocaleString()}점</b></div>`;}).join('')||'<p class="tiny">아직 점수가 없어요.</p>';};
 function toast(message){const t=$('toast');t.textContent=message;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2500);}
 async function api(url,body){const init=body ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{};const r=await fetch(url,init);const data=await r.json();if(!r.ok)throw Error(data.error||'요청에 실패했습니다.');return data;}
 function titleBlock(title,desc){return `<div class="hero"><div class="eyebrow">✦ THE MINI GAME COLLECTION ✦</div><h1>${title}</h1><p>${desc}</p></div>`;}
 function updateClock(){for(const el of document.querySelectorAll('[data-clock]'))el.textContent=remaining()==='∞'?'무제한':remaining()+'초';}
 function setConnection(ok){$('connection').textContent=ok?'실시간 연결':'연결 확인 중';$('connection').classList.toggle('online',ok);}
-function tileHtml(g,i){return `<button class="game-tile compact-tile ${state.game===g.id?'active':''}" data-select="${g.id}" ${state.phase==='playing'?'disabled title="진행 중에는 변경할 수 없습니다"':''} aria-pressed="${state.game===g.id}"><span class="tile-emoji">${g.emoji}</span><span class="tile-name">${g.title}</span><span class="tile-duration">${g.time}</span>${state.game===g.id?'<span class="tile-check">✓</span>':''}</button>`;}
+function tileHtml(g,i){const shortName={tap:'박터트리기',relay:'단체 이어달리기',rope:'단체 줄넘기',sail:'돛단배 레이스',mole:'두더지 잡기',bomb:'폭탄 해체'}[g.id]||g.title;return `<button class="game-tile text-only-tile ${state.game===g.id?'active':''}" data-select="${g.id}" ${state.phase==='playing'?'disabled title="진행 중에는 변경할 수 없습니다"':''} aria-pressed="${state.game===g.id}"><span class="tile-name">${shortName}</span></button>`;}
 function hostLemon(){return `<div class="host-lemon"><div class="eyebrow">LEMON CHALLENGE · LIVE</div><h2>레몬 짜기</h2><div class="lemon-tanks">${state.players.map(p=>`<div class="lemon-column"><div class="lemon-tank-meta"><b data-lemon-score="${p.id}">${p.score}점</b></div><div class="lemon-tank" data-lemon-tank="${p.id}"><div class="lemon-liquid"></div><div class="lemon-mark"></div></div><div class="lemon-label">${esc(p.name)}</div></div>`).join('')||'<p>참가자 입장 대기 중</p>'}</div></div>`;}
 // Keep gauge DOM nodes mounted during broadcasts to avoid projector flicker.
 function syncHostLemonScores(){if(isPlayer||state?.game!=='lemon')return;
  for(const p of state.players){const label=document.querySelector(`[data-lemon-score="${p.id}"]`);if(label)label.textContent=p.score+'점';}
 }
 function hostTower(){return `<div class="host-tower"><div class="eyebrow">탑 쌓기 · 같은 크기의 블록을 어긋나지 않게 쌓기</div><h2>가장 높이 쌓은 분은?</h2><div class="tower-lanes">${state.players.map(p=>`<div class="tower-lane"><b>${p.level}층</b><div class="tower-lane-well">${(p.blocks||[]).slice(-9).map((b,i,arr)=>`<span class="tower-lane-block" style="left:${(b.x/.64*50).toFixed(1)}%;bottom:${i*19}px;background:hsl(${215+i*17},80%,64%)"></span>`).join('')}</div><small>${esc(p.name)}</small></div>`).join('')}</div></div>`;}
-function hostBomb(){return `<div class="host-bomb"><div class="eyebrow">무한 폭탄 해체 · 한 번 실패하면 탈락</div><h2>살아남아 계속 해체하세요!</h2><div class="bomb-scoreboard">${state.players.map(p=>`<div class="bomb-player"><strong>${esc(p.name)}</strong><span>${p.defused}개 해체</span><b class="${p.bombDead?'bomb-dead':'bomb-live'}">${p.bombDead?'✖ 탈락':'● 해체 중'}</b></div>`).join('')}</div></div>`;}
+function hostBomb(){const total=state.players.length,alive=state.players.filter(p=>!p.bombDead).length;return `<div class="host-bomb"><div class="bomb-survivor-bar"><span>💣 무한 폭탄 해체</span><strong class="survivor-count">생존 ${alive} / ${total}명</strong></div><div class="bomb-scoreboard">${state.players.map(p=>`<div class="bomb-player ${p.bombDead?'is-dead':''}"><strong>${esc(p.name)}</strong><span>${p.defused}개 해체</span><b class="${p.bombDead?'bomb-dead':'bomb-live'}">${p.bombDead?'✖ 탈락':'● 생존'}</b></div>`).join('')}</div></div>`;}
 function marbleStage(){
  const entrants=state.marbleEntrants||[],eligible=state.marbleEligible||[],remaining=eligible.filter(p=>!(state.marbleDrawn||[]).includes(p.id));
  const finished=state.phase==='ended',winner=state.marbleWinner;
@@ -127,7 +179,7 @@ function hostStage(){if(state.game==='marble')return marbleStage();const g=games
  if(state.phase==='playing' && state.game==='bomb')return hostBomb();
  if(state.phase==='playing')return `<div class="host-stage-game"><div class="eyebrow">ROUND ${state.round} · NOW PLAYING</div><div class="stage-icon">${g.emoji}</div><h2>${g.title} <span class="glow">진행 중!</span></h2><div class="timer" data-clock>${remaining()}초</div><div class="subhead">각자 스마트폰에서 플레이해 주세요</div><div class="rankings">${rankHtml()}</div></div>`;
  return `<div class="stage-icon">★</div><h2>라운드 결과 발표!</h2><p>${g.title} · ROUND ${state.round}</p><div class="rankings">${rankHtml(state.players,8)}</div>`;}
-function hostControls(){return `<button class="btn" data-admin="start" ${state.phase==='playing'?'disabled':''}>${state.phase==='ended'?'다시 시작':'▶ 게임 시작'}</button><button class="btn secondary" id="toggle-lobby">${showLobby?'🎮 게임 화면':'🏠 대기실'}</button><button class="btn secondary" id="open-guide">📖 게임 방법</button><button class="btn secondary" id="open-qr">📱 참가 QR (${state.players.length}/${state.limit})</button><button class="btn secondary" data-admin="finish" ${state.phase!=='playing'?'disabled':''}>종료하기</button><button class="btn secondary" data-admin="reset">대기 화면</button><button class="btn danger" data-admin="clear">참가자 초기화</button><button class="btn secondary" id="fullscreen">전체 화면</button>`;}
+function hostControls(){return `<button class="btn" data-admin="start" ${state.phase==='playing'?'disabled':''}>${state.phase==='ended'?'다시 시작':'▶ 게임 시작'}</button><button class="btn secondary" id="toggle-lobby">${showLobby?'🎮 게임 화면':'🏠 대기실'}</button><button class="btn secondary" id="open-guide">📖 게임 방법</button><button class="btn secondary" id="open-qr">📱 참가 QR (${state.players.length}/${state.limit})</button><button class="btn secondary" data-admin="finish" ${state.phase!=='playing'?'disabled':''}>종료하기</button><button class="btn secondary" data-admin="reset">대기 화면</button><button class="btn danger" data-admin="clear">참가자 초기화</button><button class="btn secondary" id="open-score">🏆 종합 순위</button><button class="btn secondary" id="toggle-sound">${soundOn?'🔊 소리 켬':'🔇 소리 끔'}</button><button class="btn secondary" id="fullscreen">전체 화면</button>`;}
 function openGuideModal(){
  const g=games.find(x=>x.id===state.game);
  if(!g)return;
@@ -167,6 +219,8 @@ function bindHost(){document.querySelectorAll('[data-select]').forEach(el=>el.ad
  $('toggle-lobby')?.addEventListener('click',()=>{showLobby=!showLobby;renderHost();});
  $('open-guide')?.addEventListener('click',openGuideModal);
  $('open-qr')?.addEventListener('click',openQrModal);
+ $('open-score')?.addEventListener('click',openScoreboardModal);
+ $('toggle-sound')?.addEventListener('click',()=>{soundOn=!soundOn;renderHost();});
  $('fullscreen')?.addEventListener('click',async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch{toast('이 브라우저에서는 전체 화면을 사용할 수 없습니다.');}});
 }
 async function admin(action,game){if(!key){toast('사회자 주소의 인증 키가 필요합니다.');return;}if(action==='clear'&&!confirm('참가자 전원과 모든 점수를 삭제할까요?'))return;if(action==='select'||action==='start')showLobby=false;
@@ -187,8 +241,8 @@ function playerContent(){if(!me)return '';if(state.game==='tap')return '<iframe 
 function renderPlayer(){document.body.classList.add('player');if(!identity||!me){document.getElementById('player-countdown')?.remove();$('app').innerHTML=joinForm();$('join-form')?.addEventListener('submit',join);return;}
  const g=games.find(g=>g.id===state.game);
  $('app').innerHTML=titleBlock(`${g.emoji} <strong>${g.title}</strong>`,g.guide)+`<div class="player-wrap"><section class="player-box"><div class="player-top"><span class="player-tag">✦ ${esc(me.name)}님</span><span class="score-big">★ ${me.score}점</span></div><div class="gameplay">${playerContent()}</div><div class="tiny" style="text-align:center">ROUND ${state.round} · ${state.phase==='waiting'?'대기 중':state.phase==='playing'?'진행 중':'종료'} · ${state.players.length}명 참가</div></section></div>`;
- document.querySelectorAll('[data-hole]').forEach(el=>el.addEventListener('pointerdown',e=>{e.preventDefault();act('mole',{hole:Number(el.dataset.hole),targetId:Number(el.dataset.targetId)});}));
- document.querySelectorAll('[data-wire]').forEach(el=>el.addEventListener('pointerdown',e=>{e.preventDefault();act('bomb',{wire:Number(el.dataset.wire),count:me?.bomb?.count});}));
+ document.querySelectorAll('[data-hole]').forEach(el=>el.addEventListener('pointerdown',e=>{e.preventDefault();navigator.vibrate?.(15);act('mole',{hole:Number(el.dataset.hole),targetId:Number(el.dataset.targetId)});}));
+ document.querySelectorAll('[data-wire]').forEach(el=>el.addEventListener('pointerdown',e=>{e.preventDefault();navigator.vibrate?.(15);act('bomb',{wire:Number(el.dataset.wire),count:me?.bomb?.count});}));
  $('lemon-press')?.addEventListener('pointerdown',e=>{e.preventDefault();beginLemon(e);});
  $('stack-btn')?.addEventListener('click',()=>act('tower',{}));
  $('tap-btn')?.addEventListener('pointerdown',e=>{e.preventDefault();act('tap',{});});
@@ -212,7 +266,7 @@ function subscribe(){const events=new EventSource('/api/events');events.onopen=(
  const needsUpdate=!state||next.game!==state.game||next.phase!==state.phase||next.round!==state.round||next.players.length!==state.players.length;
  state=next;syncOffset(state);
  if(!isPlayer){
-  if(needsUpdate)renderHost();
+  if(needsUpdate){if(next.phase==='playing')sfxStart();else if(next.phase==='ended')sfxEnd();renderHost();}
   else if(state.game==='lemon'&&state.phase==='playing')syncHostLemonScores();
   else if(['tower','bomb'].includes(state.game)&&state.phase==='playing'){const stage=document.querySelector('.stage');if(stage)stage.innerHTML=hostStage();}
   else if(state.game!=='marble'){const ranks=document.querySelector('.stage .rankings');if(ranks)ranks.innerHTML=rankHtml(state.players,state.phase==='ended'?8:5);}

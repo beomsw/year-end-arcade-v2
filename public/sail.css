@@ -36,3 +36,5 @@ html, body {
   position: relative;
   z-index: 1;
 }
+
+.hit:active { transform: scale(0.96); }
