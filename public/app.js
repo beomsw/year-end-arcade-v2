@@ -7,7 +7,7 @@ const games = [
  {id:'tap',emoji:'<img class="art-icon" src="/icons/bak.svg" alt="">',title:'박터트리기',sub:'먼저 박을 터뜨리는 팀이 승리!',time:'결승까지',guide:'팀원 모두 빠르게 연타하여 박을 터뜨리세요.',video:'/videos/tap.webm',detail:['화면의 박을 최대한 빠르게 연타하세요.','팀원 전체의 연타 횟수가 합산됩니다.','가장 먼저 박을 터뜨리는 팀이 승리합니다!']},
  {id:'mole',emoji:'<img class="art-icon" src="/icons/mole.svg" alt="">',title:'두더지 잡기',sub:'튀어나오는 두더지를 터치!',time:'30초',guide:'두더지가 나오는 구멍을 빠르게 눌러요.',video:'/videos/mole.webm',detail:['구멍에서 튀어나오는 두더지를 빠르게 터치하세요.','일반 두더지 +10점, 황금 두더지 +25점!','연속으로 성공하면 콤보 보너스 점수가 붙습니다.']},
  {id:'bomb',emoji:'<img class="art-icon" src="/icons/bomb.svg" alt="">',title:'폭탄 해체',sub:'맞힐수록 빨라지는 무한 해체!',time:'무제한',guide:'매번 달라지는 힌트로 전선을 골라요. 한 번 틀리거나 시간이 지나면 끝!',video:'/videos/bomb.webm',detail:['글씨의 색깔에 속지 말고, 글자로 적힌 색상의 전선을 누르세요.','폭탄을 해체할수록 제한 시간이 점점 짧아집니다.','한 번이라도 틀리거나 시간이 초과되면 즉시 탈락합니다.']},
- {id:'relay',emoji:'🏃',title:'단체 이어달리기 : RELAY RACE',sub:'3개 팀 동시 출발 · 600m 릴레이',time:'약 30초',guide:'왼발과 오른발을 번갈아 눌러 달리세요.',video:'/videos/relay.webm',detail:['화면의 왼발과 오른발 버튼을 번갈아 빠르게 누르세요.','같은 발을 연속으로 누르면 속도가 줄어듭니다.','600m 결승선에 가장 먼저 도착하는 팀이 우승!']},
+ {id:'relay',emoji:'🏃',title:'단체 이어달리기 : RELAY RACE',sub:'3개 팀 동시 출발 · 1,200m 릴레이',time:'약 1분',guide:'왼발과 오른발을 번갈아 눌러 달리세요.',video:'/videos/relay.webm',detail:['화면의 왼발과 오른발 버튼을 번갈아 빠르게 누르세요.','같은 발을 연속으로 누르면 속도가 줄어듭니다.','1,200m 결승선에 가장 먼저 도착하는 팀이 우승!']},
  {id:'rope',emoji:'<img class="art-icon" src="/icons/rope.svg" alt="">',title:'점프! 점프! 단체 줄넘기 챌린지',sub:'3개 팀이 순서대로 전원 PASS 도전!',time:'팀별 도전',guide:'중앙 초록색 PASS 구간에서 모두 함께 점프하세요.',video:'/videos/rope.webm',detail:['줄이 내려오는 타이밍에 맞춰 중앙 초록색 PASS 구간에서 점프!','팀원 전원이 타이밍을 맞춰야 성공합니다.']},
  {id:'sail',emoji:'⛵',title:'돛단배 레이스',sub:'3개 팀이 바다 위 1,000m 결승까지!',time:'결승까지',guide:'가운데 타이밍 게이지에 맞춰 터치하세요.',video:'/videos/sail.webm',detail:['왕복하는 화살표가 가운데 황금 구간에 올 때 터치하세요.','PERFECT(100) / GREAT(70) / GOOD(40)에 따라 배가 전진합니다.','1,000m 결승선에 가장 먼저 도달하는 팀이 승리합니다!']},
 ];
@@ -141,23 +141,24 @@ function openGuideModal(){
  document.getElementById('close-guide')?.addEventListener('click',()=>modal.remove());
 }
 function qrModalInner(){
- return `<div class="guide-box qr-modal-box"><div class="guide-head"><h2>📱 스마트폰 참가 (QR SCAN)</h2><button class="btn secondary" id="close-qr">✕ 닫기</button></div><div class="qrbody"><div class="qrbox"><img src="/api/qr.svg" alt="참가자 입장 QR코드"></div><a class="join-link" target="_blank" rel="noopener" href="${esc(config.joinUrl)}">${esc(config.joinUrl)}</a><p class="join-hint">휴대폰으로 QR을 찍고 이름을 입력하세요.<br>노트북 서버 사용 시 같은 네트워크가 필요합니다.</p><div class="countline"><span>참가자 현황</span><b>${state.players.length} / ${state.limit}명</b></div><div class="roster">${state.players.map(p=>`<span>${esc(p.name)}</span>`).join('')||'<span>첫 참가자를 기다리고 있어요</span>'}</div></div><div class="note">🔒 사회자 전용 링크는 공유하지 마세요. 행사 중 서버를 재시작하면 참가 현황과 점수가 초기화됩니다.</div></div>`;
+ return `<div class="qr-drawer-head"><h2>📱 스마트폰 참가</h2><button class="btn secondary" id="close-qr">✕ 닫기</button></div><div class="qrbody"><div class="qrbox"><img src="/api/qr.svg" alt="참가자 입장 QR코드"></div><a class="join-link" target="_blank" rel="noopener" href="${esc(config.joinUrl)}">${esc(config.joinUrl)}</a><p class="join-hint">휴대폰으로 QR을 찍고 이름과 팀을 선택하세요.</p><div class="countline"><span>참가자 현황</span><b>${state.players.length} / ${state.limit}명</b></div><div class="roster">${state.players.map(p=>`<span>${esc(p.name)}</span>`).join('')||'<span>첫 참가자를 기다리고 있어요</span>'}</div></div><div class="note">🔒 사회자 전용 링크는 공유하지 마세요.</div>`;
 }
 function openQrModal(){
- document.getElementById('qr-modal')?.remove();
- const modal=document.createElement('div');
- modal.id='qr-modal';
- modal.className='guide-modal';
- modal.innerHTML=qrModalInner();
- modal.addEventListener('click',e=>{if(e.target===modal)modal.remove();});
- document.body.appendChild(modal);
- document.getElementById('close-qr')?.addEventListener('click',()=>modal.remove());
+ const existing=document.getElementById('qr-modal');
+ if(existing){existing.classList.remove('open');setTimeout(()=>existing.remove(),260);return;}
+ const drawer=document.createElement('aside');
+ drawer.id='qr-modal';
+ drawer.className='qr-drawer';
+ drawer.innerHTML=qrModalInner();
+ document.body.appendChild(drawer);
+ requestAnimationFrame(()=>drawer.classList.add('open'));
+ document.getElementById('close-qr')?.addEventListener('click',()=>{drawer.classList.remove('open');setTimeout(()=>drawer.remove(),260);});
 }
 function syncQrModal(){
- const modal=document.getElementById('qr-modal');
- if(!modal)return;
- modal.innerHTML=qrModalInner();
- document.getElementById('close-qr')?.addEventListener('click',()=>modal.remove());
+ const drawer=document.getElementById('qr-modal');
+ if(!drawer)return;
+ drawer.innerHTML=qrModalInner();
+ document.getElementById('close-qr')?.addEventListener('click',()=>{drawer.classList.remove('open');setTimeout(()=>drawer.remove(),260);});
 }
 
 function renderHost(){document.body.classList.remove('player');const g=games.find(g=>g.id===state.game);$('app').innerHTML=titleBlock('스마트폰으로 함께 즐기는 재무부문만의 송년회 미니게임','')+`<div class="five-games-row"><div class="game-group team-section"><div class="game-group-title">팀전</div><div class="game-grid">${games.filter(g=>['tap','rope','sail','relay'].includes(g.id)).map((g,i)=>tileHtml(g,i)).join('')}</div></div><div class="game-group solo-section"><div class="game-group-title">개인전</div><div class="game-grid">${games.filter(g=>['mole','bomb'].includes(g.id)).map((g,i)=>tileHtml(g,i)).join('')}</div></div></div><div class="layout"><section class="panel"><div class="panel-head"><div><div class="panel-kicker">GAME CONTROL CENTER</div><div class="panel-title">${g.title}</div></div><span class="badge">${state.phase==='waiting'?'● 대기 중':state.phase==='playing'?'● 게임 중':'게임 종료'}</span></div><div class="stage ${state.game==='mole'?'mole-host-stage':''}">${(showLobby&&state.phase==='waiting')?hostLobby():state.game==='tap'?`<iframe title="박터트리기 사회자" src="/bak?key=${encodeURIComponent(key)}" style="width:100%;height:610px;border:0;border-radius:16px"></iframe>`:state.game==='rope'?`<iframe title="단체 줄넘기 사회자" src="/rope?key=${encodeURIComponent(key)}" style="width:100%;height:690px;border:0;border-radius:16px"></iframe>`:state.game==='relay'?`<iframe title="단체 이어달리기 사회자" src="/relay?key=${encodeURIComponent(key)}" style="width:100%;height:760px;border:0;border-radius:16px"></iframe>`:state.game==='sail'?`<iframe title="돛단배 레이스 사회자" src="/sail?key=${encodeURIComponent(key)}" style="width:100%;height:720px;border:0;border-radius:16px"></iframe>`:hostStage()}</div><div class="controls">${hostControls()}</div></section></div>`;bindHost();scheduleMarble();syncQrModal();}

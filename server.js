@@ -281,8 +281,8 @@ const server=http.createServer(async(req,res)=>{
     if(req.method==='GET'&&action==='state'){rope.syncWaiting([...players.values()]);return json(res,200,rope.tick());}
     if(req.method!=='POST')return err(res,405,'잘못된 요청');
     const body=await readJson(req);
-    if(['start','reset','configure'].includes(action)&&body.key!==HOST_KEY)return err(res,403,'사회자 인증 실패');
-    const result=action==='start'?(()=>{throw Error('통합 사회자 화면에서 시작하세요.');})():action==='reset'?rope.reset():action==='configure'?rope.configure(body.value):action==='jump'?(()=>{const p=getPlayer(body);if(!p)throw Error('참가자 인증 실패');return rope.jump(p,body.clientAt);})():null;
+    if(['start','reset','configure','next'].includes(action)&&body.key!==HOST_KEY)return err(res,403,'사회자 인증 실패');
+    const result=action==='start'?(()=>{throw Error('통합 사회자 화면에서 시작하세요.');})():action==='reset'?rope.reset():action==='configure'?rope.configure(body.value):action==='next'?rope.proceed():action==='jump'?(()=>{const p=getPlayer(body);if(!p)throw Error('참가자 인증 실패');return rope.jump(p,body.clientAt);})():null;
     if(!result)return err(res,404,'지원하지 않는 동작');
     return json(res,200,result);
    }catch(e){return err(res,400,e.message);}

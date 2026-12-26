@@ -342,3 +342,41 @@ html, body {
   font-weight: 700;
   align-self: center;
 }
+
+/* 우측 슬라이드 QR 드로어 (대기실 화면 가리지 않음) */
+.qr-drawer {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  bottom: 16px;
+  width: min(360px, 90vw);
+  z-index: 9500;
+  background: rgba(13, 31, 56, 0.96);
+  border: 1px solid #4572a1;
+  border-radius: 22px;
+  padding: 20px;
+  color: #fff;
+  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(8px);
+  overflow-y: auto;
+  transform: translateX(calc(100% + 32px));
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.qr-drawer.open {
+  transform: translateX(0);
+}
+.qr-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.qr-drawer-head h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.qr-drawer .qrbox {
+  max-width: 210px;
+  margin: 0 auto 10px;
+}

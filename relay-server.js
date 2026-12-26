@@ -1,6 +1,6 @@
 'use strict';
 const names=['재무','세무','내부'];const colors={재무:'#fa5c69',세무:'#56a6ff',내부:'#ffdc63'};
-const state={phase:'waiting',version:0,round:0,startAt:0,startedAt:0,teams:{},finishOrder:[],events:[],settings:{distance:600,rate:4,alternate:5,repeat:2,sound:true},warning:{}};
+const state={phase:'waiting',version:0,round:0,startAt:0,startedAt:0,teams:{},finishOrder:[],events:[],settings:{distance:1200,rate:4,alternate:5,repeat:2,sound:true},warning:{}};
 const lastSeen=new Map();let seq=0;
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const snapshot=()=>({phase:state.phase,version:state.version,round:state.round,startAt:state.startAt,startedAt:state.startedAt,serverNow:Date.now(),settings:{...state.settings},teams:structuredClone(state.teams),finishOrder:[...state.finishOrder],events:state.events.slice(-100),warning:{...state.warning}});
