@@ -89,3 +89,24 @@ body{color:#fff!important;background:#061323!important;font-family:Pretendard,'N
   45% { transform: translateY(-10px) scale(1.12); }
   100% { transform: translateY(0) scale(1); }
 }
+
+.wrap {
+  padding: 12px 18px !important;
+}
+.top {
+  margin-bottom: 10px !important;
+}
+.top h1 {
+  font-size: clamp(24px, 3vw, 38px) !important;
+  margin: 2px 0 !important;
+}
+.team {
+  padding: 14px 16px !important;
+}
+.team h2 {
+  margin: 0 0 6px !important;
+  font-size: 22px !important;
+}
+.gourd-space {
+  min-height: 215px !important;
+}
