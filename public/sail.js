@@ -9,7 +9,7 @@ function syncCrew(){
   const box=document.getElementById('crew'+i);
   if(!box)return;
   const members=(state.entrants||[]).filter(p=>p.team===t).slice(0,6);
-  box.innerHTML=members.map(p=>`<div class="crew-unit"><img class="boat-crew-member" src="/rope_friend_${friendColor(p.arcadeId||p.id)}.png" alt="" draggable="false"><em class="crew-emote">&gt;_&lt;</em><em class="crew-sweat">💦</em></div>`).join('');
+  box.innerHTML=members.map(p=>`<div class="crew-unit"><img class="boat-crew-member" src="/rope_friend_${friendColor(p.arcadeId||p.id)}.png" alt="" draggable="false"><em class="crew-sweat">💦</em></div>`).join('');
  });
 }
 const $=s=>document.querySelector(s),teams=['재무','세무','내부'],colors=['#f05b64','#4c9ff7','#f4d34f'];const host=location.pathname==='/sail',key=new URLSearchParams(location.search).get('key')||'';let state=null,auth=JSON.parse(localStorage.getItem('sail_auth')||'null'),offset=0,feedback='',lastVersion=-1;

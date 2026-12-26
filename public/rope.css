@@ -141,23 +141,6 @@ html, body {
 .arena { height: clamp(320px, calc(100vh - 140px), 470px) !important; min-height: 300px !important; }
 .jumpbtn:active { transform: scale(0.96); }
 
-.rope-emote {
-  position: absolute;
-  left: 50%;
-  top: 48%;
-  transform: translate(-50%, -50%);
-  font-style: normal;
-  font-size: clamp(12px, 1.4vw, 17px);
-  font-weight: 900;
-  color: #1b1224;
-  background: rgba(255, 255, 255, 0.9);
-  padding: 1px 5px;
-  border-radius: 8px;
-  line-height: 1.1;
-  opacity: 0;
-  pointer-events: none;
-  z-index: 6;
-}
 .rope-sweat {
   position: absolute;
   right: -4px;
@@ -167,10 +150,6 @@ html, body {
   opacity: 0;
   pointer-events: none;
   z-index: 7;
-}
-.rope-body.rope-v3-hop .rope-emote,
-.rope-body.rope-v3-fall .rope-emote {
-  opacity: 1;
 }
 .rope-body.rope-v3-hop .rope-sweat,
 .rope-body.rope-v3-fall .rope-sweat {
