@@ -731,3 +731,155 @@ body:not(.player) .host-iframe {
   font-size: 12px;
   color: #ffdf7a;
 }
+
+/* 플레이어 모바일 한 화면 최적화 (스크롤 최소화 · 리액션 유지) */
+body.player .shell {
+  padding: 6px 8px !important;
+  min-height: 100dvh;
+}
+body.player .topbar {
+  padding: 4px 2px 6px !important;
+  margin-bottom: 4px !important;
+}
+body.player .brand {
+  font-size: 18px !important;
+}
+body.player .brand-icon {
+  width: 28px !important;
+  height: 28px !important;
+  font-size: 20px !important;
+}
+body.player .brand small,
+body.player footer {
+  display: none !important;
+}
+.compact-player-wrap {
+  width: min(520px, 100%) !important;
+}
+.compact-player-box {
+  padding: 10px 10px 8px !important;
+  border-radius: 18px !important;
+  min-height: calc(100dvh - 58px);
+  display: flex;
+  flex-direction: column;
+}
+.compact-top {
+  margin-bottom: 8px !important;
+  gap: 6px !important;
+}
+.player-id-group,
+.player-stat-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.player-game-name {
+  font-size: 14px;
+  font-weight: 900;
+  color: #fff;
+  white-space: nowrap;
+}
+.phase-pill {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--yellow);
+  background: #2f3b57;
+  padding: 4px 8px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+.compact-top .player-tag {
+  padding: 4px 9px !important;
+  font-size: 12px !important;
+}
+.compact-top .score-big {
+  font-size: 15px !important;
+}
+.compact-gameplay {
+  flex: 1;
+  min-height: 0 !important;
+  padding: 2px 0 0 !important;
+  gap: 8px !important;
+  justify-content: flex-start !important;
+}
+.player-iframe {
+  width: 100%;
+  border: 0;
+  border-radius: 14px;
+  height: calc(100dvh - 118px);
+  min-height: 360px;
+  display: block;
+}
+.player-iframe.has-react {
+  height: calc(100dvh - 196px);
+  min-height: 280px;
+}
+.compact-icon {
+  width: 68px !important;
+  height: 68px !important;
+  font-size: 44px !important;
+}
+.compact-chip {
+  padding: 7px 12px !important;
+  font-size: 12px !important;
+}
+.solo-hud {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+.combo-pill {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--mint);
+  background: #14323f;
+  border: 1px solid #2e6d70;
+  padding: 5px 10px;
+  border-radius: 99px;
+}
+body.player .moles {
+  gap: 8px !important;
+  width: 100% !important;
+  max-width: 390px !important;
+}
+body.player .hole {
+  height: clamp(72px, 13.5dvh, 108px) !important;
+}
+body.player .bomb-timer {
+  font-size: clamp(38px, 10vw, 56px) !important;
+  padding: 0 22px !important;
+}
+body.player .bomb-hint {
+  font-size: 18px !important;
+  min-height: 26px !important;
+  margin: 0 !important;
+}
+body.player .bomb-wires {
+  gap: 6px !important;
+  padding: 4px 0 !important;
+}
+body.player .bomb-wire {
+  height: clamp(38px, 6.2dvh, 48px) !important;
+}
+body.player .react-bar {
+  width: 100%;
+  margin: 0;
+}
+.react-label {
+  margin: 0 0 4px !important;
+  font-size: 11px !important;
+}
+body.player .react-btns {
+  display: grid !important;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px !important;
+}
+body.player .react-btn {
+  width: 100% !important;
+  height: 44px !important;
+  font-size: 22px !important;
+  border-radius: 12px !important;
+}

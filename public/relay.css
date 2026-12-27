@@ -47,3 +47,31 @@
   70% { transform: translate(6px, -6px) scale(1.1); opacity: 1; }
   100% { transform: translate(10px, 4px) scale(0.7); opacity: 0; }
 }
+
+.wrap.mobile {
+  padding: 8px !important;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.wrap.mobile h1 {
+  font-size: 18px !important;
+  margin: 2px 0 4px !important;
+}
+.wrap.mobile h2 {
+  font-size: 20px !important;
+  margin: 4px 0 !important;
+}
+.wrap.mobile p {
+  margin: 3px 0 !important;
+  font-size: 13px !important;
+}
+.wrap.mobile .buttons {
+  gap: 10px !important;
+  margin: 12px 0 !important;
+}
+.wrap.mobile .buttons button {
+  min-height: clamp(120px, 28dvh, 185px) !important;
+  font-size: clamp(22px, 6vw, 34px) !important;
+}
