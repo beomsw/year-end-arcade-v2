@@ -121,26 +121,45 @@ const state = { game: 'tap', phase:'waiting', round:0, endsAt:0, startedAt:0, le
 let nextId = 1;
 
 const safeName = s => String(s || '').replace(/[<>\x00-\x1F]/g,'').trim().slice(0,16);
-function newStats() { return { score:0, mole:{hole:-1,holes:[],next:0,combo:0,lastHit:0,serial:0},tower:{level:0,x:.32,width:TOWER_WIDTH,blocks:[],last:0},bomb:newBomb(0),tap:{last:0},lemon:{pressed:false,level:0,updatedAt:Date.now(),zoneMs:0,inZone:false,attempts:0} }; }
-// Authoritative mole schedule: two simultaneous moles after 12 seconds;
-// rare gold moles and a tighter response window distinguish close scores.
+function newStats() { return { score:0, mole:{hole:-1,holes:[],next:0,combo:0,lastHit:0,lastHitHole:-1,serial:0,level:1,lastFeedback:null},tower:{level:0,x:.32,width:TOWER_WIDTH,blocks:[],last:0},bomb:newBomb(0),tap:{last:0},lemon:{pressed:false,level:0,updatedAt:Date.now(),zoneMs:0,inZone:false,attempts:0} }; }
+// Authoritative 4-stage progressive mole schedule with 'do-not-press' trap bombs.
 function updateMoles(now=Date.now()) {
  if(state.game!=='mole'||state.phase!=='playing')return false;
  const until=Math.min(now,state.endsAt||now);
  const elapsed=Math.max(0,until-state.startedAt);
- const capacity=elapsed>=12000?2:1;
- const ttl=elapsed>=22000?850:elapsed>=12000?1100:1450;
+ const stage=elapsed>=23000?4:elapsed>=16000?3:elapsed>=8000?2:1;
+ const capacity=stage===4?4:stage===3?3:stage===2?2:1;
+ const ttl=stage===4?820:stage===3?980:stage===2?1180:1450;
+ const trapChance=stage===4?36:stage===3?30:stage===2?24:0;
+ const maxTraps=stage===4?2:stage>=2?1:0;
+ const goldChance=stage===4?28:stage===3?22:stage===2?15:0;
  let changed=false;
  for(const p of players.values()){
   const m=p.stats.mole;
-  const old=m.holes.length;
+  if(m.level!==stage){m.level=stage;changed=true;}
+  const expired=m.holes.filter(h=>h.expiresAt<=until);
   m.holes=m.holes.filter(h=>h.expiresAt>until);
-  if(m.holes.length<old){m.combo=0;changed=true;}
+  if(expired.length){
+   if(expired.some(h=>h.kind!=='trap'))m.combo=0;
+   changed=true;
+  }
   while(m.holes.length<capacity){
    const occupied=new Set(m.holes.map(h=>h.hole));
-   const options=Array.from({length:9},(_,i)=>i).filter(i=>!occupied.has(i)&& (i!==m.hole || occupied.size>=8));
-   const hole=options[rand(options.length)];
-   m.holes.push({hole,id:++m.serial,kind:elapsed>=16000&&rand(100)<24?'gold':'normal',bornAt:until,expiresAt:until+ttl});
+   const recentlyHit=(now-(m.lastHit||0)<450)?m.lastHitHole:-1;
+   const options=Array.from({length:9},(_,i)=>i).filter(i=>!occupied.has(i)&&(i!==m.hole||occupied.size>=7));
+   if(!options.length)break;
+   const trapCount=m.holes.filter(h=>h.kind==='trap').length;
+   const moleCount=m.holes.filter(h=>h.kind!=='trap').length;
+   const canSpawnTrap=trapChance>0 && trapCount<maxTraps && (moleCount>=1 || m.holes.length<capacity-1);
+   const roll=rand(100);
+   let kind='normal';
+   if(canSpawnTrap && roll<trapChance) kind='trap';
+   else if(roll<trapChance+goldChance) kind='gold';
+   let pool=kind==='trap'?options.filter(i=>i!==recentlyHit):options;
+   if(!pool.length)pool=options;
+   const hole=pool[rand(pool.length)];
+   const itemTtl=kind==='trap'?Math.round(ttl*1.12):ttl;
+   m.holes.push({hole,id:++m.serial,kind,bornAt:until,expiresAt:until+itemTtl});
    m.hole=hole;changed=true;
   }
  }
@@ -169,7 +188,7 @@ function publicPlayers() { return [...players.values()].map(p=>({id:p.id,name:p.
   lemonZoneMs:p.stats.lemon.zoneMs,lemonInZone:p.stats.lemon.inZone})).sort((a,b)=>b.score-a.score||a.id-b.id); }
 function publicState() { return {serverNow:Date.now(),game:state.game,label:LABELS[state.game],phase:state.phase,round:state.round,endsAt:state.endsAt,startedAt:state.startedAt,countdownUntil:state.countdownUntil||0,
   limit:LIMIT,lemonTargets:state.lemonTargets,winners:state.winners,marbleEligible:marbleCandidates(),marbleDrawn:state.marbleDrawn,marbleEntrants:state.marbleEntrants,marbleWinner:state.phase==='ended'&&state.game==='marble'?state.marbleWinner:null,players:publicPlayers()}; }
-function ownState(p) { if(!p) return null; updateMoles();const s=p.stats; return {id:p.id,name:p.name,team:p.team,score:s.score,mole:{hole:s.mole.hole,holes:s.mole.holes,combo:s.mole.combo},
+function ownState(p) { if(!p) return null; updateMoles();const s=p.stats; return {id:p.id,name:p.name,team:p.team,score:s.score,mole:{hole:s.mole.hole,holes:s.mole.holes,combo:s.mole.combo,level:s.mole.level||1,lastFeedback:s.mole.lastFeedback||null},
  tower:{level:s.tower.level,x:s.tower.x,width:s.tower.width,blocks:s.tower.blocks},
   bomb:{count:s.bomb.count,dead:s.bomb.dead,wires:s.bomb.wires,hint:s.bomb.hint,hintWord:s.bomb.hintWord,hintInk:s.bomb.hintInk,deadline:s.bomb.deadline,limit:s.bomb.limit,last:s.bomb.last},
   lemon:{pressed:s.lemon.pressed,level:s.lemon.level,updatedAt:s.lemon.updatedAt,zoneMs:s.lemon.zoneMs,inZone:s.lemon.inZone,attempts:s.lemon.attempts}}; }
@@ -220,12 +239,23 @@ function play(p,action,body) {
   const m=s.mole;
   const target=m.holes.find(h=>h.hole===body.hole && (body.targetId===undefined||body.targetId===h.id));
   if(!target)throw Error('두더지가 이동했습니다!');
-  if(now-m.lastHit<120)throw Error('잠깐 기다려주세요.');
-  const reaction=Math.max(0,now-target.bornAt);
-  const speedBonus=Math.max(0,Math.floor((target.expiresAt-target.bornAt-reaction)/125));
-  m.combo=(now-m.lastHit<=2100)?m.combo+1:1;
-  s.score+=(target.kind==='gold'?25:10)+speedBonus+Math.min(16,(m.combo-1)*2);
-  m.lastHit=now;m.holes=m.holes.filter(h=>h.id!==target.id);
+  if(now-m.lastHit<95)throw Error('잠깐 기다려주세요.');
+  const prevHit=m.lastHit;
+  m.lastHit=now;
+  m.lastHitHole=target.hole;
+  if(target.kind==='trap'){
+   m.combo=0;
+   s.score=Math.max(0,s.score-20);
+   m.lastFeedback={type:'trap',delta:-20,at:now,hole:target.hole};
+  }else{
+   const reaction=Math.max(0,now-target.bornAt);
+   const speedBonus=Math.max(0,Math.floor((target.expiresAt-target.bornAt-reaction)/125));
+   m.combo=(now-prevHit<=2100)?m.combo+1:1;
+   const gained=(target.kind==='gold'?25:10)+speedBonus+Math.min(16,(m.combo-1)*2);
+   s.score+=gained;
+   m.lastFeedback={type:target.kind,delta:gained,at:now,hole:target.hole};
+  }
+  m.holes=m.holes.filter(h=>h.id!==target.id);
   updateMoles(now);
  } else if(action==='tower') {
   if(now-s.tower.last<240) throw Error('조금 기다려주세요.');
