@@ -883,3 +883,594 @@ body.player .react-btn {
   font-size: 22px !important;
   border-radius: 12px !important;
 }
+
+/* === 게임 방법: 실제 에셋 자동 시연 데모 === */
+.guide-demo-box {
+  width: min(940px, 95vw) !important;
+  padding: 20px 24px !important;
+}
+.guide-demo-box .guide-head {
+  margin-bottom: 12px !important;
+}
+.guide-demo-box .guide-steps {
+  margin-top: 12px !important;
+  font-size: 16px !important;
+  line-height: 1.55 !important;
+}
+.guide-demo-box .guide-steps li {
+  margin-bottom: 4px !important;
+}
+.guide-demo-stage {
+  background: #061224;
+  border: 1px solid #2b4e78;
+  border-radius: 18px;
+  padding: 12px;
+}
+.gd-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 12px;
+  align-items: stretch;
+}
+@media (max-width: 720px) {
+  .gd-grid { grid-template-columns: 1fr; }
+}
+.gd-pane {
+  background: #0d203b;
+  border: 1px solid #2d517a;
+  border-radius: 14px;
+  padding: 10px 12px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 270px;
+}
+.gd-phone {
+  background: linear-gradient(160deg, #122744, #0a182d);
+  border: 2px solid #4873a4;
+  border-radius: 20px;
+}
+.gd-label {
+  font-size: 12px;
+  font-weight: 900;
+  color: #8ce9e3;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+.gd-phone-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+.gd-phone-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+}
+.gd-phone-tip {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #b7d2f0;
+}
+.gd-bar {
+  height: 10px;
+  background: #1d3454;
+  border-radius: 99px;
+  overflow: hidden;
+}
+.gd-bar > div {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #67e5be, #ffd968);
+  transition: width 0.2s ease;
+}
+.gd-big-btn {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  min-height: 82px;
+  border: 0;
+  border-radius: 14px;
+  font-size: 20px;
+  font-weight: 900;
+  color: #1a2135;
+  pointer-events: none;
+  transition: transform 0.08s ease, filter 0.08s ease;
+}
+.gd-gold-btn {
+  background: linear-gradient(120deg, #ffe082, #ffbb4c);
+  box-shadow: 0 5px 0 #b87e28;
+}
+.gd-pressed {
+  transform: scale(0.94) !important;
+  filter: brightness(1.18) !important;
+}
+.gd-tap-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid #ffffff;
+  background: rgba(255, 255, 255, 0.38);
+  transform: translate(-50%, -50%) scale(0.5);
+  animation: gdTapPop 0.25s ease-out forwards;
+  pointer-events: none;
+  z-index: 10;
+}
+@keyframes gdTapPop {
+  0% { transform: translate(-50%, -50%) scale(0.45); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(2.1); opacity: 0; }
+}
+.gd-sweat {
+  position: absolute;
+  right: -5px;
+  top: -5px;
+  font-style: normal;
+  font-size: 11px;
+  opacity: 0;
+  pointer-events: none;
+}
+.gd-sweat.on {
+  animation: gdSweatLoop 0.7s ease-in-out infinite;
+}
+@keyframes gdSweatLoop {
+  0% { transform: translate(0,0) scale(0.75); opacity: 0.9; }
+  65% { transform: translate(5px,-5px) scale(1.1); opacity: 1; }
+  100% { transform: translate(7px,2px) scale(0.6); opacity: 0; }
+}
+
+/* 1. 박터트리기 데모 */
+.gd-bak-teams {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.gd-bak-col {
+  background: #122745;
+  border: 2px solid var(--c);
+  border-radius: 12px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: center;
+}
+.gd-bak-tname { font-size: 13px; font-weight: 900; color: var(--c); }
+.gd-bak-arena {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 125px;
+  padding-top: 10px;
+}
+.gd-gourd {
+  --p: 0;
+  width: 58px;
+  height: 64px;
+  border-radius: 48% 48% 44% 44% / 58% 58% 42% 42%;
+  background: radial-gradient(ellipse at 32% 24%, #fff5d5 0%, #eac584 25%, #b98444 65%, #6b421d 100%);
+  position: relative;
+  transform: scale(calc(0.84 + var(--p) * 0.0028));
+  transition: transform 0.14s ease-out;
+}
+.gd-gourd:before {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 12px;
+  background: #76512b;
+  left: calc(50% - 4px);
+  top: -9px;
+  border-radius: 4px;
+}
+.gd-gourd.cracked .gd-crack {
+  position: absolute;
+  inset: 18% 45%;
+  width: 4px;
+  background: #3d220d;
+  transform: rotate(10deg);
+}
+.gd-gourd.burst { transform: scale(1.28); opacity: 0.25; }
+.gd-bak-crew { display: flex; gap: 6px; justify-content: center; }
+.gd-mini-char { position: relative; width: 28px; height: 28px; }
+.gd-mini-char img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.gd-mini-char.hop img { animation: gdHop 0.22s ease-out; }
+.gd-mini-char.hop .gd-sweat { animation: gdSweatLoop 0.35s ease-out; }
+@keyframes gdHop {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(-8px) scale(1.1); }
+  100% { transform: translateY(0); }
+}
+.gd-bak-balls { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 4; }
+.gd-ball {
+  position: absolute;
+  bottom: 24px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid #fff;
+  transform: translateX(-50%);
+  animation: gdBallFly 0.36s ease-out forwards;
+}
+@keyframes gdBallFly {
+  0% { bottom: 24px; opacity: 1; }
+  75% { left: 50%; bottom: 86px; opacity: 1; transform: translateX(-50%) scale(1.15); }
+  100% { left: 50%; bottom: 80px; opacity: 0; transform: translateX(-50%) scale(0.4); }
+}
+.gd-bak-pct { font-size: 12px; font-weight: 900; color: #fff; }
+.gd-win-banner {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 18, 36, 0.85);
+  place-items: center;
+  font-size: 26px;
+  font-weight: 900;
+  color: #ffd968;
+  z-index: 8;
+}
+
+/* 2. 두더지 잡기 데모 */
+.gd-mole-host { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+.gd-mole-clock { text-align: center; font-size: 32px; font-weight: 900; color: #ffd968; }
+.gd-rank-list { display: flex; flex-direction: column; gap: 8px; }
+.gd-rank-row {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: #172b4a;
+  border: 1px solid #355885;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 800;
+}
+.gd-rank-row span, .gd-rank-row b { position: relative; z-index: 1; }
+.gd-rank-row b { color: #ffd968; }
+.gd-rank-fill {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  background: linear-gradient(90deg, rgba(103, 229, 190, 0.25), rgba(84, 172, 255, 0.35));
+  transition: width 0.25s ease;
+}
+.gd-pill-mint {
+  background: #143542;
+  border: 1px solid #2e7073;
+  color: #67e5be;
+  padding: 2px 9px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 900;
+}
+.gd-moles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  max-width: 230px;
+  width: 100%;
+  margin: 0 auto;
+}
+.gd-hole {
+  position: relative;
+  height: 54px;
+  border-radius: 12px;
+  background: #2b344d;
+  border: 1px solid #485475;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  color: #7c8cb0;
+}
+.gd-hole.hot { background: linear-gradient(#646047, #40404c); border-color: #ffd968; }
+.gd-hole.gold-mole { background: radial-gradient(circle at 50% 40%, #ffe88c, #b87a17 75%); border-color: #fff0a1; }
+.gd-hole img { width: 42px; height: 42px; object-fit: contain; }
+.gd-hole.gold-mole img { filter: sepia(1) saturate(3.2) hue-rotate(348deg); }
+.gd-score-pop {
+  position: absolute;
+  top: -10px;
+  font-size: 12px;
+  font-weight: 900;
+  color: #67e5be;
+  background: rgba(8, 22, 42, 0.9);
+  padding: 1px 6px;
+  border-radius: 8px;
+  white-space: nowrap;
+  z-index: 9;
+}
+.gd-score-pop.gold { color: #ffe066; }
+
+/* 3. 폭탄 해체 데모 */
+.gd-bomb-host { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+.gd-surv-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #132c4f;
+  border: 1px solid #355d87;
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 15px;
+  font-weight: 900;
+}
+.gd-bomb-ico { width: 32px; height: 32px; object-fit: contain; }
+.gd-bomb-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.gd-bcard {
+  background: #11223e;
+  border: 1px solid #324f7a;
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+}
+.gd-bcard span { color: #ffd968; font-weight: 900; font-size: 15px; }
+.gd-bcard small { color: #67e5be; font-weight: 800; }
+.gd-bcard.dead { opacity: 0.45; }
+.gd-bcard.dead small { color: #ff8096; }
+.gd-bomb-t {
+  align-self: center;
+  font-size: 32px;
+  font-weight: 900;
+  color: #ff5965;
+  background: #180a10;
+  border: 2px solid #5a2c3d;
+  border-radius: 10px;
+  padding: 1px 18px;
+  font-variant-numeric: tabular-nums;
+}
+.gd-bomb-hint { text-align: center; font-size: 16px; font-weight: 900; }
+.gd-wires { display: flex; flex-direction: column; gap: 7px; }
+.gd-wire {
+  position: relative;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  transition: opacity 0.2s ease, transform 0.12s ease;
+}
+.gd-wire .gd-wl { flex: 1; height: 9px; background: var(--w); border-radius: 6px; box-shadow: 0 0 8px var(--w); }
+.gd-wire .gd-we { width: 12px; height: 18px; background: #b5bcc9; border-radius: 3px; }
+.gd-wire.cut { opacity: 0.28; }
+
+/* 4. 단체 이어달리기 데모 */
+.gd-relay-field {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 215px;
+}
+.gd-track-svg { width: 100%; height: auto; max-height: 225px; display: block; }
+.gd-runner {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+}
+.gd-runner img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  animation: gdHop 0.25s infinite alternate;
+}
+.gd-relay-badge {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(7, 24, 44, 0.9);
+  border: 1px solid #ffd968;
+  color: #ffd968;
+  font-size: 12px;
+  font-weight: 900;
+  padding: 3px 12px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+.gd-relay-status { text-align: center; font-size: 17px; font-weight: 900; color: #ffdf7a; }
+.gd-feet { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gd-foot {
+  position: relative;
+  overflow: hidden;
+  min-height: 100px;
+  border: 0;
+  border-radius: 16px;
+  font-size: 18px;
+  font-weight: 900;
+  color: #05223c;
+  pointer-events: none;
+  transition: transform 0.08s ease;
+}
+.gd-foot-l { background: #36b4df; }
+.gd-foot-r { background: #ffbd5b; }
+
+/* 5. 단체 줄넘기 데모 */
+.gd-rope-arena {
+  flex: 1;
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(#122e55 0 26%, #1b3b66 27% 66%, #bd865f 67% 71%, #915f49 72% 100%);
+  min-height: 215px;
+}
+.gd-rope-count {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(8, 22, 42, 0.88);
+  color: #ffd968;
+  font-size: 13px;
+  font-weight: 900;
+  padding: 3px 12px;
+  border-radius: 99px;
+  z-index: 9;
+  white-space: nowrap;
+}
+.gd-rope-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.gd-rope-base { fill: none; stroke: #ffd166; stroke-width: 7; stroke-linecap: round; }
+.gd-rope-stripe { fill: none; stroke: rgba(90, 48, 16, 0.55); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 10 10; }
+.gd-rope-shadow { fill: none; stroke: rgba(0, 10, 25, 0.65); stroke-width: 9; stroke-linecap: round; filter: blur(3px); }
+.gd-rope-chars {
+  position: absolute;
+  bottom: 24px;
+  left: 16%;
+  right: 16%;
+  display: flex;
+  justify-content: space-around;
+  z-index: 4;
+}
+.gd-rchar { position: relative; width: 46px; height: 46px; }
+.gd-rchar img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.gd-rres {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  font-weight: 900;
+  color: #67e5be;
+  opacity: 0;
+  white-space: nowrap;
+}
+.gd-rchar.jump img { animation: gdRopeJump 0.52s ease-out; }
+.gd-rchar.jump .gd-sweat { animation: gdSweatLoop 0.55s ease-out; }
+.gd-rchar.jump .gd-rres { animation: gdPassPop 0.65s ease-out; }
+@keyframes gdRopeJump {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(-34px) scale(1.06); }
+}
+@keyframes gdPassPop {
+  0% { opacity: 0; transform: translate(-50%, 4px); }
+  30%, 75% { opacity: 1; transform: translate(-50%, -6px); }
+  100% { opacity: 0; transform: translate(-50%, -14px); }
+}
+.gd-rope-gauge {
+  position: relative;
+  height: 36px;
+  border-radius: 10px;
+  background: #0d203a;
+  border: 2px solid #759ec9;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.gd-pass-zone {
+  width: 28%;
+  height: 100%;
+  background: #48db9a;
+  color: #06281c;
+  font-size: 13px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+}
+.gd-needle {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 6px;
+  background: #ffdf60;
+  border-radius: 4px;
+  box-shadow: 0 0 8px #ffdf60;
+  transform: translateX(-50%);
+}
+.gd-rope-fb { text-align: center; font-size: 13px; font-weight: 900; color: #cde4ff; min-height: 19px; }
+
+/* 6. 돛단배 레이스 데모 */
+.gd-ocean {
+  flex: 1;
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(#377fb0 0%, #b6dff1 22%, #ffdc9a 28%, #1d8eb6 30%, #06486d 100%);
+  padding: 26px 14px 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 215px;
+}
+.gd-sun {
+  position: absolute;
+  top: 8px;
+  right: 26px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff1b5;
+  box-shadow: 0 0 22px 10px #ffe3a380;
+}
+.gd-finish {
+  position: absolute;
+  right: 8px;
+  top: 28%;
+  bottom: 0;
+  width: 10px;
+  background: repeating-linear-gradient(0deg, #fff 0 6px, #111 6px 12px);
+}
+.gd-slane {
+  position: relative;
+  height: 54px;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.35);
+}
+.gd-slane > span {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  font-size: 11px;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 1px 4px #002;
+}
+.gd-boat {
+  position: absolute;
+  top: 4px;
+  left: 6%;
+  width: 62px;
+  height: 48px;
+  transition: left 0.48s cubic-bezier(0.22, 0.7, 0.2, 1);
+}
+.gd-boat svg { width: 100%; height: 100%; display: block; }
+.gd-bcrew {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 11px;
+  display: flex;
+  justify-content: center;
+  z-index: 2;
+}
+.gd-bmem { position: relative; width: 16px; height: 16px; margin: 0 -2px; }
+.gd-bmem img { width: 100%; height: 100%; object-fit: contain; }
+.gd-sail-gauge {
+  position: relative;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #3a4f6e 0%, #4d97e8 30%, #ffe066 44%, #ffe066 56%, #4d97e8 70%, #3a4f6e 100%);
+  border: 2px solid #88b5e3;
+  overflow: hidden;
+}
+.gd-gold-zone {
+  position: absolute;
+  left: 44%;
+  width: 12%;
+  top: 0;
+  bottom: 0;
+  border-left: 2px dashed #fff;
+  border-right: 2px dashed #fff;
+}

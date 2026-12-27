@@ -19,7 +19,7 @@ function bombHintHtml(b){const text=b.hint||'';if(!b.hintWord||!text.includes(b.
 let soundOn=true, bgmOn=true, masterVol=Number(localStorage.getItem('arcade_vol')??0.7), audioCtx=null;
 if(!Number.isFinite(masterVol)||masterVol<0||masterVol>1)masterVol=0.7;
 
-const BGM_TRACKS=['/audio/track1.mp3','/audio/track2.mp3','/audio/track3.mp3','/audio/track4.mp3'];
+const BGM_TRACKS=['/audio/track1.mp3','/audio/track2.mp3','/audio/track3.mp3','/audio/track4.mp3','/audio/track5.mp3'];
 const BGM_DUCK_RATIO=0.25; // 게임 진행 중 배경음악 음량 비율 (25%)
 let playlistAudio=null, playlistIdx=0, playlistStarted=false, bgmFadeRaf=null, lastBgmDuck=null;
 
@@ -331,6 +331,282 @@ function hostStage(){if(state.game==='marble')return marbleStage();const g=games
  if(state.phase==='playing')return `<div class="host-stage-game"><div class="eyebrow">ROUND ${state.round} · NOW PLAYING</div><div class="stage-icon">${g.emoji}</div><h2>${g.title} <span class="glow">진행 중!</span></h2><div class="timer" data-clock>${remaining()}초</div><div class="subhead">각자 스마트폰에서 플레이해 주세요</div><div class="rankings">${rankHtml()}</div></div>`;
  return `<div class="stage-icon">★</div><h2>라운드 결과 발표!</h2><p>${g.title} · ROUND ${state.round}</p><div class="rankings">${rankHtml(state.players,8)}</div>`;}
 function hostControls(){return `<button class="btn" data-admin="start" ${state.phase==='playing'?'disabled':''}>${state.phase==='ended'?'다시 시작':'▶ 게임 시작'}</button><button class="btn secondary" id="toggle-lobby">${showLobby?'🎮 게임 화면':'🏠 대기실'}</button><button class="btn secondary" id="open-guide">📖 게임 방법</button><button class="btn secondary" id="open-qr">📱 참가 QR (${state.players.length}/${state.limit})</button><button class="btn secondary" data-admin="finish" ${state.phase!=='playing'?'disabled':''}>종료하기</button><button class="btn secondary" id="open-score">🏆 종합 순위</button><button class="btn secondary" id="toggle-sound">${soundOn?'🔊 효과음 켬':'🔇 효과음 끔'}</button><button class="btn secondary" id="toggle-bgm">${bgmOn?'🎵 BGM 켬':'🔇 BGM 끔'}</button><div class="vol-control" title="전체 음량 조절"><span>🔉</span><input type="range" id="vol-slider" min="0" max="100" value="${Math.round(masterVol*100)}" aria-label="음량 조절"><b id="vol-val">${Math.round(masterVol*100)}%</b></div><button class="btn secondary" id="fullscreen">전체 화면</button>`;}
+
+function guideSailSvg(color){
+ return `<svg viewBox="0 0 150 116" xmlns="http://www.w3.org/2000/svg"><path d="M72 6 L72 82" stroke="#f5e6d3" stroke-width="5" stroke-linecap="round"/><path d="M72 7 L96 14 L72 21 Z" fill="${color}"/><path d="M68 18 C28 34, 24 62, 66 77 Z" fill="${color}" stroke="#ffffffbb" stroke-width="2"/><path d="M77 20 C118 38, 122 64, 77 77 Z" fill="#fffdf5" stroke="#ffffff" stroke-width="2"/><path d="M12 79 Q75 94 140 77 L122 103 Q75 114 26 101 Z" fill="#8b4f2b" stroke="#f0c896" stroke-width="3.5" stroke-linejoin="round"/><path d="M19 88 Q75 100 131 86" fill="none" stroke="${color}" stroke-width="4.5" stroke-linecap="round"/><circle cx="52" cy="95" r="4.5" fill="#9be8ff" stroke="#fff" stroke-width="1.8"/><circle cx="75" cy="97" r="4.5" fill="#9be8ff" stroke="#fff" stroke-width="1.8"/><circle cx="98" cy="95" r="4.5" fill="#9be8ff" stroke="#fff" stroke-width="1.8"/></svg>`;
+}
+function mountGuideDemo(gameId, box){
+ const timers=[], rafs=[];
+ let alive=true;
+ const addInt=(fn,ms)=>{const id=setInterval(()=>{if(alive)fn();},ms);timers.push(['i',id]);return id;};
+ const addTo=(fn,ms)=>{const id=setTimeout(()=>{if(alive)fn();},ms);timers.push(['t',id]);return id;};
+ const addRaf=fn=>{const loop=now=>{if(!alive)return;fn(now);const id=requestAnimationFrame(loop);rafs.push(id);};const id=requestAnimationFrame(loop);rafs.push(id);};
+ const cleanup=()=>{
+  alive=false;
+  timers.forEach(([k,id])=>k==='i'?clearInterval(id):clearTimeout(id));
+  rafs.forEach(id=>cancelAnimationFrame(id));
+ };
+ const pulseBtn=(el,ms=130)=>{
+  if(!el)return;
+  el.classList.add('gd-pressed');
+  const ring=document.createElement('span');
+  ring.className='gd-tap-ring';
+  el.appendChild(ring);
+  addTo(()=>{el.classList.remove('gd-pressed');ring.remove();},ms);
+ };
+
+ // 1) 박터트리기
+ if(gameId==='tap'){
+  const tms=[{n:'재무팀',c:'#fa5966',f:[0,3]},{n:'세무팀',c:'#62a9fa',f:[5,8]},{n:'내부팀',c:'#ffdb60',f:[11,14]}];
+  box.innerHTML=`<div class="gd-grid">
+   <div class="gd-pane gd-host"><div class="gd-label">🖥️ 사회자 화면</div><div class="gd-bak-teams">${tms.map((t,i)=>`<div class="gd-bak-col" style="--c:${t.c}"><div class="gd-bak-tname">${t.n}</div><div class="gd-bak-arena"><div class="gd-bak-balls" data-gb="${i}"></div><div class="gd-gourd" data-gg="${i}"><div class="gd-crack"></div></div><div class="gd-bak-crew">${t.f.map(fi=>`<div class="gd-mini-char" data-gc="${i}"><img src="/rope_friend_${fi}.png" alt=""><em class="gd-sweat">💦</em></div>`).join('')}</div></div><div class="gd-bar"><div data-gp="${i}"></div></div><div class="gd-bak-pct" data-gt="${i}">0%</div></div>`).join('')}</div><div class="gd-win-banner" data-gwin style="display:none">🏆 재무팀 승리!</div></div>
+   <div class="gd-pane gd-phone"><div class="gd-label">📱 내 스마트폰</div><div class="gd-phone-body"><div class="gd-phone-top"><b style="color:#ffdf7a">재무팀</b><b data-gpp>0%</b></div><div class="gd-bar"><div data-gpf></div></div><button type="button" class="gd-big-btn gd-gold-btn" data-gbtn>💥 터뜨려라! 💥</button><div class="gd-phone-tip">손가락으로 빠르게 연타!</div></div></div>
+  </div>`;
+  let vals=[18,12,10], won=false, tick=0;
+  const sync=()=>{
+   vals.forEach((v,i)=>{
+    const g=box.querySelector(`[data-gg="${i}"]`),p=box.querySelector(`[data-gp="${i}"]`),t=box.querySelector(`[data-gt="${i}"]`);
+    if(g){g.style.setProperty('--p',v);g.classList.toggle('cracked',v>=60);g.classList.toggle('burst',v>=100);}
+    if(p)p.style.width=Math.min(100,v)+'%';
+    if(t)t.textContent=Math.min(100,Math.round(v))+'%';
+   });
+   const pp=box.querySelector('[data-gpp]'),pf=box.querySelector('[data-gpf]');
+   if(pp)pp.textContent=Math.min(100,Math.round(vals[0]))+'%';
+   if(pf)pf.style.width=Math.min(100,vals[0])+'%';
+  };
+  const throwBall=(ti)=>{
+   const layer=box.querySelector(`[data-gb="${ti}"]`);
+   const chars=box.querySelectorAll(`[data-gc="${ti}"]`);
+   const ch=chars[tick%chars.length];
+   if(ch){ch.classList.remove('hop');void ch.offsetWidth;ch.classList.add('hop');}
+   if(layer&&layer.children.length<6){
+    const b=document.createElement('span');
+    b.className='gd-ball';
+    b.style.background=tms[ti].c;
+    b.style.left=(tick%2===0?'35%':'65%');
+    layer.appendChild(b);
+    addTo(()=>b.remove(),380);
+   }
+  };
+  sync();
+  addInt(()=>{
+   if(won)return;
+   tick++;
+   pulseBtn(box.querySelector('[data-gbtn]'),120);
+   throwBall(0);
+   if(tick%2===0)throwBall(1);
+   if(tick%3===0)throwBall(2);
+   vals[0]=Math.min(100,vals[0]+7.5);
+   vals[1]=Math.min(92,vals[1]+4.8);
+   vals[2]=Math.min(86,vals[2]+3.6);
+   sync();
+   if(vals[0]>=100){
+    won=true;
+    const wb=box.querySelector('[data-gwin]');
+    if(wb)wb.style.display='grid';
+    addTo(()=>{vals=[15,10,8];won=false;if(wb)wb.style.display='none';sync();},1500);
+   }
+  },240);
+  return cleanup;
+ }
+
+ // 2) 두더지 잡기
+ if(gameId==='mole'){
+  box.innerHTML=`<div class="gd-grid">
+   <div class="gd-pane gd-host"><div class="gd-label">🖥️ 사회자 화면</div><div class="gd-mole-host"><div class="gd-mole-clock">⏱ <span data-mc>24초</span></div><div class="gd-rank-list" data-mr></div></div></div>
+   <div class="gd-pane gd-phone"><div class="gd-label">📱 내 스마트폰</div><div class="gd-phone-body"><div class="gd-phone-top"><span class="gd-pill-mint" data-mcombo>0 콤보</span><b style="color:#ffd968" data-mscore>★ 0점</b></div><div class="gd-moles">${Array.from({length:9},(_,i)=>`<div class="gd-hole" data-mh="${i}">·</div>`).join('')}</div><div class="gd-phone-tip">일반 +10점 · 황금 두더지 +25점!</div></div></div>
+  </div>`;
+  let myScore=80, combo=3, sec=24, step=0;
+  const order=[4,1,7,2,8,0,5,3,6];
+  const renderRanks=()=>{
+   const list=[{n:'김대리(나)',s:myScore},{n:'이과장',s:115},{n:'박사원',s:95}].sort((a,b)=>b.s-a.s);
+   const top=Math.max(1,...list.map(x=>x.s));
+   const mr=box.querySelector('[data-mr]');
+   if(mr)mr.innerHTML=list.map((p,i)=>`<div class="gd-rank-row"><div class="gd-rank-fill" style="width:${Math.round(p.s/top*100)}%"></div><span>${['🥇','🥈','🥉'][i]} ${p.n}</span><b>${p.s}점</b></div>`).join('');
+   const sc=box.querySelector('[data-mscore]'),cb=box.querySelector('[data-mcombo]'),mc=box.querySelector('[data-mc]');
+   if(sc)sc.textContent=`★ ${myScore}점`;
+   if(cb)cb.textContent=`${combo} 콤보`;
+   if(mc)mc.textContent=`${sec}초`;
+  };
+  const spawn=()=>{
+   box.querySelectorAll('[data-mh]').forEach(el=>{el.className='gd-hole';el.innerHTML='·';});
+   const idx=order[step%order.length];
+   const isGold=(step%3===2);
+   const el=box.querySelector(`[data-mh="${idx}"]`);
+   if(el){
+    el.classList.add('hot');
+    if(isGold)el.classList.add('gold-mole');
+    el.innerHTML=`<img src="/icons/mole.svg" alt="">`;
+    addTo(()=>{
+     if(!el)return;
+     pulseBtn(el,180);
+     const pop=document.createElement('span');
+     pop.className='gd-score-pop'+(isGold?' gold':'');
+     pop.textContent=isGold?'+25 황금!':'+10';
+     el.appendChild(pop);
+     myScore+=isGold?25:10;
+     combo++;
+     sec=sec<=5?30:sec-1;
+     if(myScore>240){myScore=70;combo=1;}
+     renderRanks();
+     addTo(()=>{el.className='gd-hole';el.innerHTML='·';},240);
+    },420);
+   }
+   step++;
+  };
+  renderRanks();
+  spawn();
+  addInt(spawn,920);
+  return cleanup;
+ }
+
+ // 3) 폭탄 해체
+ if(gameId==='bomb'){
+  const puzzles=[
+   {word:'빨강',ink:'#54acff',ans:0},
+   {word:'파랑',ink:'#ffdf40',ans:1},
+   {word:'초록',ink:'#ff5664',ans:2},
+   {word:'노랑',ink:'#45d89a',ans:3}
+  ];
+  const wireDefs=[{n:'빨강',c:'#ff5664'},{n:'파랑',c:'#54acff'},{n:'초록',c:'#45d89a'},{n:'노랑',c:'#ffdf40'}];
+  box.innerHTML=`<div class="gd-grid">
+   <div class="gd-pane gd-host"><div class="gd-label">🖥️ 사회자 화면</div><div class="gd-bomb-host"><div class="gd-surv-bar"><img src="/icons/bomb.svg" class="gd-bomb-ico" alt=""><span>무한 폭탄 해체</span><b style="color:#67e5be">생존 14/18명</b></div><div class="gd-bomb-cards" data-bc></div></div></div>
+   <div class="gd-pane gd-phone"><div class="gd-label">📱 내 스마트폰</div><div class="gd-phone-body"><div class="gd-bomb-t" data-bt>9.0</div><div class="gd-bomb-hint" data-bh></div><div class="gd-wires">${wireDefs.map((w,i)=>`<div class="gd-wire" data-bw="${i}" style="--w:${w.c}"><span class="gd-we"></span><span class="gd-wl"></span><span class="gd-we"></span></div>`).join('')}</div><div class="gd-phone-tip" data-bmsg>글씨 색 X → 적힌 글자의 색을 터치!</div></div></div>
+  </div>`;
+  let pi=0, defused=2, tLeft=9.0;
+  const renderCards=()=>{
+   const bc=box.querySelector('[data-bc]');
+   const list=[{n:'김대리(나)',d:defused,dead:false},{n:'이과장',d:defused+1,dead:false},{n:'박사원',d:3,dead:true},{n:'최대리',d:defused,dead:false}];
+   if(bc)bc.innerHTML=list.map(p=>`<div class="gd-bcard ${p.dead?'dead':''}"><b>${p.n}</b><span>${p.d}개 해체</span><small>${p.dead?'✖ 탈락':'● 생존'}</small></div>`).join('');
+  };
+  const showPuzzle=()=>{
+   const pz=puzzles[pi%puzzles.length];
+   tLeft=Math.max(4.0,9.5-(pi%4)*1.5);
+   const bh=box.querySelector('[data-bh]'),bm=box.querySelector('[data-bmsg]');
+   if(bh)bh.innerHTML=`<span style="color:${pz.ink};text-shadow:0 0 10px ${pz.ink}">${pz.word}</span> 전선을 끊어!`;
+   if(bm){bm.textContent='글씨 색 X → 적힌 글자의 색을 터치!';bm.style.color='';}
+   box.querySelectorAll('[data-bw]').forEach(w=>w.classList.remove('cut'));
+   renderCards();
+   addTo(()=>{
+    const w=box.querySelector(`[data-bw="${pz.ans}"]`);
+    if(w){pulseBtn(w,220);w.classList.add('cut');}
+    defused=(defused>=9)?1:defused+1;
+    if(bm){bm.textContent='✓ 해체 성공! 다음 폭탄으로!';bm.style.color='#67e5be';}
+    renderCards();
+   },1150);
+   pi++;
+  };
+  showPuzzle();
+  addInt(showPuzzle,2100);
+  addInt(()=>{
+   tLeft=Math.max(0.5,tLeft-0.1);
+   const bt=box.querySelector('[data-bt]');
+   if(bt)bt.textContent=tLeft.toFixed(1);
+  },100);
+  return cleanup;
+ }
+
+ // 4) 단체 이어달리기
+ if(gameId==='relay'){
+  box.innerHTML=`<div class="gd-grid">
+   <div class="gd-pane gd-host"><div class="gd-label">🖥️ 사회자 화면</div><div class="gd-relay-field"><svg viewBox="0 0 500 285" class="gd-track-svg"><rect width="500" height="285" rx="14" fill="#173d30"/><ellipse cx="250" cy="142" rx="212" ry="125" fill="#a9443c" stroke="#fff" stroke-width="2.5"/><ellipse cx="250" cy="142" rx="188" ry="108" fill="none" stroke="#f9d8c9" stroke-width="1.5"/><ellipse cx="250" cy="142" rx="164" ry="91" fill="none" stroke="#f9d8c9" stroke-width="1.5"/><ellipse cx="250" cy="142" rx="140" ry="74" fill="#397a48"/><path d="M250 16 V70" stroke="#ff333b" stroke-width="6"/><path d="M250 16 V70" stroke="#fff" stroke-width="2" stroke-dasharray="5 5"/></svg><div class="gd-runner" data-rr="0"><img src="/rope_friend_1.png" alt=""><em class="gd-sweat on">💦</em></div><div class="gd-runner" data-rr="1"><img src="/rope_friend_5.png" alt=""><em class="gd-sweat on">💦</em></div><div class="gd-runner" data-rr="2"><img src="/rope_friend_12.png" alt=""><em class="gd-sweat on">💦</em></div><div class="gd-relay-badge" data-rdist>1위 재무팀 · 0m / 1,200m</div></div></div>
+   <div class="gd-pane gd-phone"><div class="gd-label">📱 내 스마트폰</div><div class="gd-phone-body"><div class="gd-relay-status">🏃 지금 달리세요!</div><div class="gd-feet"><button type="button" class="gd-foot gd-foot-l" data-fl>👟 왼발</button><button type="button" class="gd-foot gd-foot-r" data-fr>👟 오른발</button></div><div class="gd-phone-tip">왼발 · 오른발 번갈아 빠르게 터치!</div></div></div>
+  </div>`;
+  let leftTurn=true, startT=performance.now();
+  addInt(()=>{
+   pulseBtn(box.querySelector(leftTurn?'[data-fl]':'[data-fr]'),150);
+   leftTurn=!leftTurn;
+  },220);
+  const lanes=[{rx:176,ry:100,spd:0.24},{rx:152,ry:83,spd:0.20},{rx:200,ry:116,spd:0.17}];
+  addRaf(now=>{
+   const el=(now-startT)/1000;
+   lanes.forEach((ln,i)=>{
+    const prog=(el*ln.spd)%1;
+    const ang=prog*Math.PI*2-Math.PI/2;
+    const x=250+ln.rx*Math.cos(ang), y=142+ln.ry*Math.sin(ang);
+    const r=box.querySelector(`[data-rr="${i}"]`);
+    if(r){r.style.left=(x/500*100)+'%';r.style.top=(y/285*100)+'%';}
+    if(i===0){
+     const rd=box.querySelector('[data-rdist]');
+     if(rd)rd.textContent=`1위 재무팀 · ${Math.round(prog*1200)}m / 1,200m`;
+    }
+   });
+  });
+  return cleanup;
+ }
+
+ // 5) 단체 줄넘기
+ if(gameId==='rope'){
+  box.innerHTML=`<div class="gd-grid">
+   <div class="gd-pane gd-host"><div class="gd-label">🖥️ 사회자 화면</div><div class="gd-rope-arena"><div class="gd-rope-count" data-rcnt>재무팀 · 0회 성공</div><svg class="gd-rope-svg" viewBox="0 0 400 220" preserveAspectRatio="none" data-rsvg><path class="gd-rope-shadow" data-rsh d="M 30 120 Q 200 185 370 120"/><path class="gd-rope-base" data-rba d="M 30 105 Q 200 20 370 105"/><path class="gd-rope-stripe" data-rst d="M 30 105 Q 200 20 370 105"/></svg><div class="gd-rope-chars">${[2,6,10].map(fi=>`<div class="gd-rchar" data-rch><img src="/rope_friend_${fi}.png" alt=""><em class="gd-sweat">💦</em><span class="gd-rres">PASS!</span></div>`).join('')}</div></div></div>
+   <div class="gd-pane gd-phone"><div class="gd-label">📱 내 스마트폰</div><div class="gd-phone-body"><div class="gd-rope-gauge"><div class="gd-pass-zone">PASS</div><div class="gd-needle" data-rn></div></div><div class="gd-rope-fb" data-rfb>초록 구간에 들어올 때 터치!</div><button type="button" class="gd-big-btn gd-gold-btn" data-rj>🦘 점프!</button></div></div>
+  </div>`;
+  const period=2200;
+  let startT=performance.now(), jumpedCycle=-1, succ=0;
+  addRaf(now=>{
+   const elapsed=now-startT;
+   const cycle=Math.floor(elapsed/period);
+   const phase=(elapsed%period)/period;
+   const cosA=Math.cos(phase*Math.PI*2);
+   const cy=105-cosA*82;
+   const d=`M 30 105 Q 200 ${cy.toFixed(1)} 370 105`;
+   const ba=box.querySelector('[data-rba]'),st=box.querySelector('[data-rst]'),sh=box.querySelector('[data-rsh]'),svg=box.querySelector('[data-rsvg]');
+   if(ba){ba.setAttribute('d',d);ba.style.stroke=Math.abs(phase-0.5)<0.12?'#ff5263':'#ffd166';}
+   if(st)st.setAttribute('d',d);
+   if(sh)sh.style.opacity=Math.max(0,-cosA*0.45).toFixed(2);
+   if(svg)svg.style.zIndex=(phase>=0.15&&phase<=0.62)?'6':'2';
+   const nd=box.querySelector('[data-rn]');
+   if(nd)nd.style.left=(phase*100)+'%';
+   if(phase>=0.45&&jumpedCycle!==cycle){
+    jumpedCycle=cycle;
+    succ=(succ%9)+1;
+    pulseBtn(box.querySelector('[data-rj]'),190);
+    const fb=box.querySelector('[data-rfb]'),cnt=box.querySelector('[data-rcnt]');
+    if(fb){fb.textContent='✦ PERFECT PASS ✦';fb.style.color='#67e5be';}
+    if(cnt)cnt.textContent=`재무팀 · ${succ}회 성공`;
+    box.querySelectorAll('[data-rch]').forEach(ch=>{
+     ch.classList.remove('jump');void ch.offsetWidth;ch.classList.add('jump');
+    });
+    addTo(()=>{if(fb){fb.textContent='초록 구간에 들어올 때 터치!';fb.style.color='';}},750);
+   }
+  });
+  return cleanup;
+ }
+
+ // 6) 돛단배 레이스
+ if(gameId==='sail'){
+  const tms=[{n:'재무팀',c:'#f05b64',f:[0,4]},{n:'세무팀',c:'#4c9ff7',f:[6,9]},{n:'내부팀',c:'#f4d34f',f:[12,15]}];
+  box.innerHTML=`<div class="gd-grid">
+   <div class="gd-pane gd-host"><div class="gd-label">🖥️ 사회자 화면</div><div class="gd-ocean"><div class="gd-sun"></div><div class="gd-finish"></div>${tms.map((t,i)=>`<div class="gd-slane"><span>${t.n}</span><div class="gd-boat" data-sb="${i}"><div class="gd-bcrew">${t.f.map(fi=>`<div class="gd-bmem"><img src="/rope_friend_${fi}.png" alt=""><em class="gd-sweat on">💦</em></div>`).join('')}</div>${guideSailSvg(t.c)}</div></div>`).join('')}</div></div>
+   <div class="gd-pane gd-phone"><div class="gd-label">📱 내 스마트폰</div><div class="gd-phone-body"><div class="gd-sail-gauge"><div class="gd-gold-zone"></div><div class="gd-needle" data-sn></div></div><div class="gd-rope-fb" data-sfb>중앙 황금 구간을 노려 터치!</div><button type="button" class="gd-big-btn gd-gold-btn" data-sj>⛵ 지금 전진!</button></div></div>
+  </div>`;
+  let startT=performance.now(), pos=[6,4,3], lastHitHalf=-1;
+  addRaf(now=>{
+   const el=(now-startT)/1000;
+   const wave=(el*1.15)%2;
+   const pct=wave<=1?wave:2-wave;
+   const nd=box.querySelector('[data-sn]');
+   if(nd)nd.style.left=(pct*100)+'%';
+   const halfIdx=Math.floor(el*1.15);
+   if(Math.abs(pct-0.5)<0.045&&lastHitHalf!==halfIdx){
+    lastHitHalf=halfIdx;
+    pulseBtn(box.querySelector('[data-sj]'),170);
+    pos[0]+=14;pos[1]+=10;pos[2]+=8.5;
+    if(pos[0]>76)pos=[6,4,3];
+    const fb=box.querySelector('[data-sfb]');
+    if(fb){fb.textContent='✦ PERFECT · +18.5m ✦';fb.style.color='#ffdf60';}
+    addTo(()=>{if(fb){fb.textContent='중앙 황금 구간을 노려 터치!';fb.style.color='';}},520);
+   }
+   pos.forEach((p,i)=>{
+    const b=box.querySelector(`[data-sb="${i}"]`);
+    if(b)b.style.left=p+'%';
+   });
+  });
+  return cleanup;
+ }
+ return cleanup;
+}
+
 function openGuideModal(){
  const g=games.find(x=>x.id===state.game);
  if(!g)return;
@@ -338,10 +614,10 @@ function openGuideModal(){
  const modal=document.createElement('div');
  modal.id='guide-modal';
  modal.className='guide-modal';
- const baseVid=(g.video||'').replace(/\.(webm|mp4)$/,'');
- const sources=baseVid?`<source src="${baseVid}.mp4" type="video/mp4"><source src="${baseVid}.webm" type="video/webm" onerror="document.getElementById('guide-video-wrap').style.display='none'">`:'';
- modal.innerHTML=`<div class="guide-box"><div class="guide-head"><h2>${g.emoji} ${g.title} — 게임 방법</h2><button class="btn secondary" id="close-guide">✕ 닫기</button></div><div class="guide-video-wrap" id="guide-video-wrap"><video autoplay loop muted playsinline>${sources}</video></div><ul class="guide-steps">${(g.detail||[g.guide]).map(line=>`<li>${esc(line)}</li>`).join('')}</ul></div>`;
+ modal.innerHTML=`<div class="guide-box guide-demo-box"><div class="guide-head"><h2>${g.emoji} ${g.title} — 게임 방법</h2><button class="btn secondary" id="close-guide">✕ 닫기</button></div><div class="guide-demo-stage" id="guide-demo-stage"></div><ul class="guide-steps">${(g.detail||[g.guide]).map(line=>`<li>${esc(line)}</li>`).join('')}</ul></div>`;
+ let demoCleanup=null;
  const closeGuide=()=>{
+  if(demoCleanup){demoCleanup();demoCleanup=null;}
   document.removeEventListener('keydown',onKey);
   window._closeGuide=null;
   modal.remove();
@@ -354,6 +630,8 @@ function openGuideModal(){
  document.addEventListener('keydown',onKey);
  document.body.appendChild(modal);
  document.getElementById('close-guide')?.addEventListener('click',closeGuide);
+ const stageEl=document.getElementById('guide-demo-stage');
+ if(stageEl)demoCleanup=mountGuideDemo(g.id,stageEl);
  guideOpen=true;
  syncBgm();
 }

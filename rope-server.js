@@ -13,8 +13,33 @@ function position(time){const t=Math.max(0,(time-state.roundStart)/state.period)
 function fail(reason){state.status[state.team]='failed';state.notice=`${state.team}팀 ${state.successes[state.team]}회 성공 · ${reason}`;state.index++;state.phase='intermission';state.deadline=0;state.version++;}
 function proceed(){if(state.phase!=='intermission')err('다음 팀 대기 상태가 아닙니다');nextTeam();return snap();}
 function tick(now=Date.now()){if(state.phase==='countdown'&&now>=state.roundStart){state.phase='playing';state.version++;}if(state.phase==='playing'&&now>=state.deadline){const teamMembers=state.members.filter(p=>p.team===state.team);const missing=teamMembers.filter(p=>!state.answers[p.id]);if(missing.length){const at=Date.now();for(const p of missing){state.answers[p.id]={pass:false,result:'MISS',at,timeout:true};state.events.push({seq:++state.eventSeq,id:p.id,team:state.team,round:state.round,pass:false,result:'MISS',timeout:true,at});}if(state.events.length>80)state.events=state.events.slice(-80);}const failed=teamMembers.filter(p=>!state.answers[p.id]?.pass);if(failed.length){fail(`${failed.length}명 실패`);}else{state.successes[state.team]++;state.notice=`${state.team}팀 ${state.successes[state.team]}회 성공!`;newRound();}}return snap();}
-function jump(player,clientAt){tick();if(state.phase!=='playing'||Date.now()<state.roundStart||player.team!==state.team)err('현재 팀의 점프 시간이 아닙니다');if(!state.members.some(p=>p.id===player.id))err('시작 당시 참가자가 아닙니다');if(state.answers[player.id])err('이번 점프는 이미 판정되었습니다');const now=Date.now();const adjusted=now-55; // fixed bounded allowance, never trust a client-supplied timestamp
-const p=position(adjusted);const dev=Math.abs(p-.5);const pass=dev<=state.width/2;const result=dev<=.05?'PERFECT':pass?'GOOD':'MISS';state.answers[player.id]={pass,result,at:now};state.events.push({seq:++state.eventSeq,id:player.id,team:state.team,round:state.round,pass,result,at:now});if(state.events.length>80)state.events.shift();state.version++;const members=state.members.filter(m=>m.team===state.team);if(pass&&members.every(m=>state.answers[m.id]?.pass)){state.successes[state.team]++;state.notice=`${state.team}팀 ${state.successes[state.team]}회 성공!`;newRound();}return {result,pass,state:snap()};}
+function jump(player,clientAt){
+ tick();
+ const member=state.members.find(p=>String(p.id)===String(player.id));
+ if(!member)err('시작 당시 참가자가 아닙니다');
+ if(member.team!==state.team)err(`현재 ${state.team||'다른'}팀 차례입니다`);
+ if(state.phase==='intermission')err('이번 라운드가 종료되었습니다');
+ if(state.phase==='waiting'||state.phase==='ended')err('점프 진행 중이 아닙니다');
+ const now=Date.now();
+ if(state.phase==='countdown'||now<state.roundStart)err('잠시 후 점프하세요!');
+ if(state.answers[member.id])err('이번 점프는 이미 판정되었습니다');
+ const adjusted=Math.max(state.roundStart,now-55);
+ const p=position(adjusted);
+ const dev=Math.abs(p-.5);
+ const pass=dev<=state.width/2;
+ const result=dev<=.05?'PERFECT':pass?'GOOD':'MISS';
+ state.answers[member.id]={pass,result,at:now};
+ state.events.push({seq:++state.eventSeq,id:member.id,team:state.team,round:state.round,pass,result,at:now});
+ if(state.events.length>80)state.events.shift();
+ state.version++;
+ const members=state.members.filter(m=>m.team===state.team);
+ if(pass&&members.every(m=>state.answers[m.id]?.pass)){
+  state.successes[state.team]++;
+  state.notice=`${state.team}팀 ${state.successes[state.team]}회 성공!`;
+  newRound();
+ }
+ return {result,pass,state:snap()};
+}
 function syncWaiting(players){
  if(state.phase!=='waiting')return snap();
  const next=players.filter(p=>names.includes(p.team)).map(p=>({id:p.id,name:p.name,team:p.team}));
