@@ -75,3 +75,87 @@
   min-height: clamp(120px, 28dvh, 185px) !important;
   font-size: clamp(22px, 6vw, 34px) !important;
 }
+
+/* v17: 사회자 화면 스크롤 제거 + 트랙 비율/좌표 100% 일치 */
+.wrap.host-wrap {
+  height: 100vh;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 8px 12px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ranks.compact-ranks {
+  margin: 0 !important;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.rank.compact-rank {
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 7px 14px !important;
+  border-radius: 12px !important;
+  gap: 8px !important;
+}
+.rk-team {
+  font-size: 16px;
+  white-space: nowrap;
+}
+.rk-runner {
+  font-size: 14px;
+  color: #cde4ff;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rk-pct {
+  font-size: 20px !important;
+  color: #ffe09a !important;
+  white-space: nowrap;
+}
+.field-wrap {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.host-wrap .field {
+  position: relative;
+  width: min(100%, calc((100vh - 68px) * 1000 / 570)) !important;
+  aspect-ratio: 1000 / 570 !important;
+  height: auto !important;
+  max-height: 100% !important;
+  margin: 0 !important;
+}
+.host-wrap .track {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+  display: block;
+}
+/* 캐릭터 정중앙을 레인 중심선에 정확히 맞추고 이름표는 머리 위에 띄움 */
+.host-wrap .runner {
+  transform: translate(-50%, -50%);
+}
+.host-wrap .runner > span {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: clamp(10px, 1.4vh, 13px);
+  padding: 2px 6px;
+  line-height: 1.15;
+}
+.host-wrap .runner img {
+  width: clamp(26px, 5.2vh, 42px);
+  height: clamp(26px, 5.2vh, 42px);
+}
+.host-wrap .runner .relay-baton {
+  top: 4px;
+  height: clamp(20px, 4vh, 30px);
+}

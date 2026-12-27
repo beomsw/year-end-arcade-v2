@@ -198,3 +198,57 @@ html, body {
   text-align: center;
   font-size: 13px;
 }
+
+/* v17: 단체 줄넘기 사회자 화면 점수칸 축소 & 스크롤 완전 제거 */
+.wrap.host-wrap {
+  height: 100vh;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 8px 12px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.host-wrap .board.compact-board {
+  gap: 8px !important;
+  margin-bottom: 0 !important;
+  flex-shrink: 0;
+}
+.host-wrap .team.compact-team {
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 7px 14px !important;
+  border-radius: 12px !important;
+}
+.host-wrap .ct-name { font-size: 16px !important; }
+.host-wrap .ct-name small { font-size: 12px !important; }
+.host-wrap .ct-score { font-size: 20px !important; }
+.host-wrap .ct-rank { font-size: 13px !important; padding: 2px 9px !important; }
+.panel.host-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px !important;
+  margin: 0 !important;
+}
+.host-panel .arena {
+  flex: 1;
+  min-height: 0 !important;
+  height: auto !important;
+}
+.host-panel .status {
+  padding: 6px 4px 2px !important;
+  font-size: 18px !important;
+  flex-shrink: 0;
+}
+.rope-ready-box {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 20px;
+  background: #0e2542;
+  border: 1px solid #355d87;
+  border-radius: 16px;
+}

@@ -101,3 +101,51 @@ html, body {
   font-size: 13px !important;
   text-align: center;
 }
+
+/* v17: 돛단배 레이스 사회자 화면 - 바다/3팀 레인만 꽉 차게 표시 (내부 스크롤 제거) */
+.shell.host-shell {
+  height: 100vh;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+}
+.host-shell .ocean {
+  flex: 1;
+  min-height: 0 !important;
+  height: 100% !important;
+  border-radius: 14px;
+  padding: 14px 22px !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.host-shell .lane {
+  flex: 1;
+  height: auto !important;
+  min-height: 0;
+}
+.host-shell .lane:last-of-type {
+  border-bottom: 0;
+}
+.host-shell .lane-label {
+  top: 6px;
+  font-size: clamp(18px, 3vh, 25px);
+}
+.host-shell .distance {
+  top: 8px;
+  font-size: clamp(16px, 2.6vh, 21px);
+}
+.host-shell .boat {
+  top: 50%;
+  transform: translateY(-48%);
+  width: clamp(92px, 20vh, 135px);
+  height: clamp(76px, 16.5vh, 110px);
+}
+.host-shell .sun {
+  top: 5%;
+  right: 12%;
+  width: clamp(54px, 12vh, 82px);
+  height: clamp(54px, 12vh, 82px);
+}
