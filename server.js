@@ -373,11 +373,26 @@ const server=http.createServer(async(req,res)=>{
     return json(res,200,{me:ownState(p)});
    }
   }
-  if(req.method==='GET' && /^\/audio\/[a-zA-Z0-9_-]+\.(mp3|wav|ogg|m4a)$/.test(pathname)) {
+  if((req.method==='GET'||req.method==='HEAD') && /^\/audio\/[a-zA-Z0-9_-]+\.(mp3|wav|ogg|m4a)$/.test(pathname)) {
    const file=path.join(PUBLIC,pathname.slice(1));
    if(!fs.existsSync(file)) return err(res,404,'오디오를 찾을 수 없습니다.');
    const ext=path.extname(file);
-   res.writeHead(200,{'Content-Type':types[ext],'Cache-Control':'public, max-age=3600'});
+   const stat=fs.statSync(file);
+   const total=stat.size;
+   const range=req.headers.range;
+   const baseHeaders={'Content-Type':types[ext],'Accept-Ranges':'bytes','Cache-Control':'public, max-age=3600'};
+   if(range){
+    const m=/^bytes=(\d*)-(\d*)$/.exec(range);
+    if(!m){res.writeHead(416,{'Content-Range':`bytes */${total}`});return res.end();}
+    const start=m[1]?parseInt(m[1],10):0;
+    const end=m[2]?Math.min(parseInt(m[2],10),total-1):total-1;
+    if(Number.isNaN(start)||Number.isNaN(end)||start>end||start>=total){res.writeHead(416,{'Content-Range':`bytes */${total}`});return res.end();}
+    res.writeHead(206,{...baseHeaders,'Content-Range':`bytes ${start}-${end}/${total}`,'Content-Length':end-start+1});
+    if(req.method==='HEAD')return res.end();
+    return fs.createReadStream(file,{start,end}).pipe(res);
+   }
+   res.writeHead(200,{...baseHeaders,'Content-Length':total});
+   if(req.method==='HEAD')return res.end();
    return fs.createReadStream(file).pipe(res);
   }
   if(req.method==='GET' && /^\/videos\/[a-zA-Z0-9_-]+\.(mp4|webm)$/.test(pathname)) {
