@@ -5,7 +5,7 @@ const isPlayer = location.pathname === '/play';
 const key = qs.get('key');
 const games = [
  {id:'tap',emoji:'<img class="art-icon" src="/icons/bak.svg" alt="">',title:'박터트리기',sub:'먼저 박을 터뜨리는 팀이 승리!',time:'결승까지',guide:'팀원 모두 빠르게 연타하여 박을 터뜨리세요.',video:'/videos/tap.webm',detail:['화면의 박을 최대한 빠르게 연타하세요.','팀원 전체의 연타 횟수가 합산됩니다.','가장 먼저 박을 터뜨리는 팀이 승리합니다!']},
- {id:'mole',emoji:'<img class="art-icon" src="/icons/mole.svg" alt="">',title:'두더지 잡기',sub:'튀어나오는 두더지를 터치!',time:'30초',guide:'두더지가 나오는 구멍을 빠르게 눌러요.',video:'/videos/mole.webm',detail:['구멍에서 튀어나오는 두더지를 빠르게 터치하세요.','일반 두더지 +10점, 황금 두더지 +25점!','연속으로 성공하면 콤보 보너스 점수가 붙습니다.']},
+ {id:'mole',emoji:'<img class="art-icon" src="/icons/mole.svg" alt="">',title:'두더지 잡기',sub:'두더지는 잡고! 💣함정은 피하세요!',time:'30초',guide:'두더지만 빠르게 터치! 빨간 💣함정은 절대 누르지 마세요.',video:'/videos/mole.webm',detail:['일반 두더지 +10점, 황금 두더지 +25점! (빠를수록 보너스)','빨간 💣함정 폭탄을 누르면 -20점 감점 & 콤보 초기화! 절대 누르지 마세요.','뒤로 갈수록 속도가 빨라지고 최대 4칸까지 동시에 등장합니다!']},
  {id:'bomb',emoji:'<img class="art-icon" src="/icons/bomb.svg" alt="">',title:'폭탄 해체',sub:'맞힐수록 빨라지는 무한 해체!',time:'무제한',guide:'매번 달라지는 힌트로 전선을 골라요. 한 번 틀리거나 시간이 지나면 끝!',video:'/videos/bomb.webm',detail:['글씨의 색깔에 속지 말고, 글자로 적힌 색상의 전선을 누르세요.','폭탄을 해체할수록 제한 시간이 점점 짧아집니다.','한 번이라도 틀리거나 시간이 초과되면 즉시 탈락합니다.']},
  {id:'relay',emoji:'🏃',title:'단체 이어달리기 : RELAY RACE',sub:'3개 팀 동시 출발 · 1,200m 릴레이',time:'약 1분',guide:'왼발과 오른발을 번갈아 눌러 달리세요.',video:'/videos/relay.webm',detail:['화면의 왼발과 오른발 버튼을 번갈아 빠르게 누르세요.','같은 발을 연속으로 누르면 속도가 줄어듭니다.','1,200m 결승선에 가장 먼저 도착하는 팀이 우승!']},
  {id:'rope',emoji:'<img class="art-icon" src="/icons/rope.svg" alt="">',title:'점프! 점프! 단체 줄넘기 챌린지',sub:'3개 팀이 순서대로 전원 PASS 도전!',time:'팀별 도전',guide:'중앙 초록색 PASS 구간에서 모두 함께 점프하세요.',video:'/videos/rope.webm',detail:['줄이 내려오는 타이밍에 맞춰 중앙 초록색 PASS 구간에서 점프!','팀원 전원이 타이밍을 맞춰야 성공합니다.']},
@@ -266,18 +266,51 @@ function marbleStage(){
  ${finished&&winner?`<div class="marble-winner">🎉 당첨! <strong>${esc(winner.name)}</strong> 🎉</div>`:state.phase==='playing'?'<p class="marble-guide">누구의 구슬이 끝까지 내려올까요?</p>':''}
  <div class="marble-entry-list">${(entrants.length?entrants:remaining).map((p,i)=>`<span style="--marble-hue:${i*57%360}">${esc(p.name)}</span>`).join('')||'<span>대상자 없음</span>'}</div></div>`;
 }
+const MOLE_STAGE_LABEL={1:'LV.1 워밍업',2:'LV.2 💣함정 주의',3:'LV.3 ⚡스피드업',4:'LV.4 🔥피버!'};
+function moleHoleHtml(target){
+ if(!target)return '·';
+ if(target.kind==='trap')return '<img src="/icons/bomb.svg" alt="누르지 마세요"><span class="trap-x">✕</span>';
+ return `<img src="/icons/mole.svg" alt="${target.kind==='gold'?'황금 두더지':'두더지'}">`;
+}
+function showMoleFeedback(fb){
+ if(!fb||!fb.at||window._lastMoleFbAt===fb.at)return;
+ window._lastMoleFbAt=fb.at;
+ const board=document.querySelector('.moles');
+ const holeEl=document.querySelector(`[data-hole="${fb.hole}"]`);
+ if(fb.type==='trap'){
+  navigator.vibrate?.([60,40,80]);
+  if(board){board.classList.remove('mole-hit-trap');void board.offsetWidth;board.classList.add('mole-hit-trap');}
+ }
+ if(holeEl){
+  const pop=document.createElement('span');
+  pop.className='mole-pop '+(fb.type==='trap'?'trap':fb.type==='gold'?'gold':'normal');
+  pop.textContent=fb.type==='trap'?'💥 -20':`+${fb.delta}`;
+  holeEl.appendChild(pop);
+  setTimeout(()=>pop.remove(),520);
+ }
+}
 function syncPlayerMoles(){
  if(!me||state?.game!=='mole')return;
  const holes=me.mole.holes||[];
  document.querySelectorAll('[data-hole]').forEach(el=>{
   const target=holes.find(h=>h.hole===Number(el.dataset.hole));
-  if(el.dataset.targetId===String(target?.id))return;
-  el.classList.toggle('hot',!!target);el.classList.toggle('gold-mole',target?.kind==='gold');
-  el.dataset.targetId=target?String(target.id):'';
-  el.innerHTML=target?`<img src="/icons/mole.svg" alt="${target.kind==='gold'?'황금 두더지':'두더지'}">`:'·';
+  const nextId=target?String(target.id):'';
+  if(el.dataset.targetId!==nextId){
+   el.classList.toggle('hot',!!target&&target.kind!=='trap');
+   el.classList.toggle('gold-mole',target?.kind==='gold');
+   el.classList.toggle('trap-mole',target?.kind==='trap');
+   el.dataset.targetId=nextId;
+   const keepPop=el.querySelector('.mole-pop');
+   el.innerHTML=moleHoleHtml(target);
+   if(keepPop)el.appendChild(keepPop);
+  }
  });
- const score=document.querySelector('.score-big');if(score)score.textContent='★ '+me.score+'점';
+ const score=document.querySelector('.score-big');if(score)score.textContent='★ '+me.score;
  const combo=$('mole-combo');if(combo)combo.textContent=`${me.mole.combo||0} 콤보`;
+ const st=$('mole-stage');
+ const lv=me.mole.level||1;
+ if(st){st.className=`stage-pill lv-${lv}`;st.textContent=MOLE_STAGE_LABEL[lv]||`LV.${lv}`;}
+ showMoleFeedback(me.mole.lastFeedback);
 }
 function marbleDraw(){
  const canvas=$('marble-canvas');if(!canvas)return;
@@ -413,26 +446,33 @@ function mountGuideDemo(gameId, box){
  // 2) 두더지 잡기
  if(gameId==='mole'){
   box.innerHTML=`<div class="gd-grid">
-   <div class="gd-pane gd-host"><div class="gd-label">🖥️ 사회자 화면</div><div class="gd-mole-host"><div class="gd-mole-clock">⏱ <span data-mc>24초</span></div><div class="gd-rank-list" data-mr></div></div></div>
-   <div class="gd-pane gd-phone"><div class="gd-label">📱 내 스마트폰</div><div class="gd-phone-body"><div class="gd-phone-top"><span class="gd-pill-mint" data-mcombo>0 콤보</span><b style="color:#ffd968" data-mscore>★ 0점</b></div><div class="gd-moles">${Array.from({length:9},(_,i)=>`<div class="gd-hole" data-mh="${i}">·</div>`).join('')}</div><div class="gd-phone-tip">일반 +10점 · 황금 두더지 +25점!</div></div></div>
+   <div class="gd-pane gd-host"><div class="gd-label">🖥️ 사회자 화면</div><div class="gd-mole-host"><div class="gd-mole-clock">⏱ <span data-mc>18초</span></div><div class="gd-rank-list" data-mr></div></div></div>
+   <div class="gd-pane gd-phone"><div class="gd-label">📱 내 스마트폰</div><div class="gd-phone-body"><div class="gd-phone-top"><span class="gd-pill-mint" data-mstage>LV.2 💣함정 주의</span><b style="color:#ffd968" data-mscore>★ 80</b></div><div class="gd-moles">${Array.from({length:9},(_,i)=>`<div class="gd-hole" data-mh="${i}">·</div>`).join('')}</div><div class="gd-phone-tip">두더지 터치! <b style="color:#ff7b8a">빨간 💣함정(-20) 금지!</b></div></div></div>
   </div>`;
-  let myScore=80, combo=3, sec=24, step=0;
+  let myScore=80, sec=18, step=0;
   const order=[4,1,7,2,8,0,5,3,6];
+  const stages=['LV.1 워밍업','LV.2 💣함정 주의','LV.3 ⚡스피드업','LV.4 🔥피버!'];
   const renderRanks=()=>{
-   const list=[{n:'김대리(나)',s:myScore},{n:'이과장',s:115},{n:'박사원',s:95}].sort((a,b)=>b.s-a.s);
+   const list=[{n:'김대리(나)',s:myScore},{n:'이과장',s:125},{n:'박사원',s:95}].sort((a,b)=>b.s-a.s);
    const top=Math.max(1,...list.map(x=>x.s));
    const mr=box.querySelector('[data-mr]');
    if(mr)mr.innerHTML=list.map((p,i)=>`<div class="gd-rank-row"><div class="gd-rank-fill" style="width:${Math.round(p.s/top*100)}%"></div><span>${['🥇','🥈','🥉'][i]} ${p.n}</span><b>${p.s}점</b></div>`).join('');
-   const sc=box.querySelector('[data-mscore]'),cb=box.querySelector('[data-mcombo]'),mc=box.querySelector('[data-mc]');
-   if(sc)sc.textContent=`★ ${myScore}점`;
-   if(cb)cb.textContent=`${combo} 콤보`;
+   const sc=box.querySelector('[data-mscore]'),st=box.querySelector('[data-mstage]'),mc=box.querySelector('[data-mc]');
+   if(sc)sc.textContent=`★ ${myScore}`;
+   if(st)st.textContent=stages[Math.min(3,Math.floor((step%8)/2))];
    if(mc)mc.textContent=`${sec}초`;
   };
   const spawn=()=>{
    box.querySelectorAll('[data-mh]').forEach(el=>{el.className='gd-hole';el.innerHTML='·';});
    const idx=order[step%order.length];
+   const trapIdx=order[(step+3)%order.length];
    const isGold=(step%3===2);
+   const showTrap=(step%2===1);
    const el=box.querySelector(`[data-mh="${idx}"]`);
+   if(showTrap){
+    const tr=box.querySelector(`[data-mh="${trapIdx}"]`);
+    if(tr){tr.classList.add('trap-mole');tr.innerHTML='<img src="/icons/bomb.svg" alt=""><span class="trap-x">✕</span>';}
+   }
    if(el){
     el.classList.add('hot');
     if(isGold)el.classList.add('gold-mole');
@@ -445,9 +485,8 @@ function mountGuideDemo(gameId, box){
      pop.textContent=isGold?'+25 황금!':'+10';
      el.appendChild(pop);
      myScore+=isGold?25:10;
-     combo++;
-     sec=sec<=5?30:sec-1;
-     if(myScore>240){myScore=70;combo=1;}
+     sec=sec<=4?28:sec-2;
+     if(myScore>240)myScore=80;
      renderRanks();
      addTo(()=>{el.className='gd-hole';el.innerHTML='·';},240);
     },420);
@@ -456,7 +495,7 @@ function mountGuideDemo(gameId, box){
   };
   renderRanks();
   spawn();
-  addInt(spawn,920);
+  addInt(spawn,960);
   return cleanup;
  }
 
@@ -699,7 +738,7 @@ function playerContent(){if(!me)return '';const isIdle=(state.phase==='waiting'|
  if(state.phase==='waiting')return `<div class="waiting-icon compact-icon">${g.emoji}</div><h2>${g.title}</h2><p class="tiny">사회자 시작 대기 중</p><div class="visual-chip compact-chip">${g.guide}</div>${reactBarHtml('대기 중 리액션을 보내보세요!')}`;
  if(state.game==='marble')return `<div class="waiting-icon compact-icon">🔮</div><h2>${state.phase==='ended'?'추첨 완료!':state.phase==='playing'?'마블룰렛 추첨 중!':'마블룰렛 준비 중'}</h2><p>${state.phase==='ended'&&state.marbleWinner?'🎉 당첨: '+esc(state.marbleWinner.name):'사회자 화면을 확인하세요'}</p>`;
  if(state.phase==='ended')return `<div class="waiting-icon compact-icon">★</div><h2>라운드 종료</h2><p>나의 점수 <b class="glow">${me.score}점</b></p>${reactBarHtml('결과를 보며 리액션을 보내보세요!')}<p class="tiny">전체 순위는 사회자 화면을 확인하세요</p>`;
- if(state.game==='mole')return `<div class="solo-hud">${timer}<span id="mole-combo" class="combo-pill">${me.mole.combo||0} 콤보</span></div><div class="moles">${Array.from({length:9},(_,i)=>{const target=me.mole.holes?.find(h=>h.hole===i);return `<button class="hole ${target?'hot':''} ${target?.kind==='gold'?'gold-mole':''}" data-hole="${i}" data-target-id="${target?.id||''}" aria-label="${i+1}번 구멍">${target?'<img src="/icons/mole.svg" alt="두더지">':'·'}</button>`;}).join('')}</div><p class="tiny">일반 +10 · 황금 +25</p>`;
+ if(state.game==='mole'){const lv=me.mole.level||1;return `<div class="solo-hud">${timer}<span id="mole-stage" class="stage-pill lv-${lv}">${MOLE_STAGE_LABEL[lv]||'LV.1 워밍업'}</span><span id="mole-combo" class="combo-pill">${me.mole.combo||0} 콤보</span></div><div class="moles">${Array.from({length:9},(_,i)=>{const target=me.mole.holes?.find(h=>h.hole===i);return `<button class="hole ${target&&target.kind!=='trap'?'hot':''} ${target?.kind==='gold'?'gold-mole':''} ${target?.kind==='trap'?'trap-mole':''}" data-hole="${i}" data-target-id="${target?.id||''}" aria-label="${i+1}번 구멍">${moleHoleHtml(target)}</button>`;}).join('')}</div><p class="tiny mole-legend">일반 +10 · 황금 +25 · <b style="color:#ff7b8a">💣함정 -20 (금지!)</b></p>`;}
  if(state.game==='tower')return `${timer}<div class="tower-wrap"><div class="tower-stack" id="tower-stack"></div><div class="moving-block" id="moving-block"></div></div><div class="tower-level">${me.tower.level}층</div><button class="btn wide" id="stack-btn">✋ 지금 쌓기!</button>`;
  if(state.game==='bomb')return `<div class="bomb-header"><span class="player-tag">${me.bomb.count}개 해체</span><span>${me.bomb.dead?'💥 탈락':'⏱ 남은 시간'}</span></div><div class="bomb-timer" id="bomb-timer">${me.bomb.dead?'0.0':((me.bomb.deadline-serverNow())/1000).toFixed(1)}</div><div class="bomb-bar"><div id="bomb-bar-fill" style="width:${Math.max(0,Math.min(100,(me.bomb.deadline-serverNow())/Math.max(1,me.bomb.limit)*100))}%"></div></div><p class="bomb-hint">${me.bomb.dead?'탈락 · '+me.bomb.count+'개 해체':bombHintHtml(me.bomb)}</p><div class="bomb-wires">${me.bomb.wires.map((c,i)=>`<button class="bomb-wire" data-wire="${i}" style="--wire:${({빨강:'#ff5664',노랑:'#ffdf40',보라:'#a66aff',초록:'#45d89a',파랑:'#54acff'})[c]}" ${me.bomb.dead?'disabled':''} aria-label="위에서 ${i+1}번째 ${c} 전선"><span class="wire-end"></span><span class="wire-line"></span><span class="wire-end"></span></button>`).join('')}</div>${me.bomb.dead?reactBarHtml('관전 중 리액션을 보내보세요!'):'<p class="tiny">글자로 적힌 색상의 전선을 누르세요</p>'}`;
  if(state.game==='tap')return `${timer}<button class="tap-button" id="tap-btn">TAP!</button>`;
@@ -730,7 +769,7 @@ async function join(e){e.preventDefault();const name=$('nickname')?.value?.trim(
  try{const data=await api('/api/join',{name,team:$('team-choice')?.value||'재무'});saveIdentity(data);await refreshMe();toast('입장 완료!');}catch(e){button.disabled=false;toast(e.message);}}
 async function refreshMe(){if(!identity)return;try{const prevBombKey=me?.bomb?`${me.bomb.count}-${me.bomb.deadline}-${me.bomb.dead}`:'';const data=await api('/api/me',identity);const wasMole=state?.game==='mole'&&state?.phase==='playing';const wasLemon=state?.game==='lemon'&&state?.phase==='playing';const wasBomb=state?.game==='bomb'&&state?.phase==='playing';me=data.me;state=data.state;syncOffset(state);const nextBombKey=me?.bomb?`${me.bomb.count}-${me.bomb.deadline}-${me.bomb.dead}`:'';if(wasMole&&state.game==='mole'&&state.phase==='playing'&&document.querySelector('[data-hole]')){syncPlayerMoles();}else if(wasLemon&&state.game==='lemon'&&state.phase==='playing'&&$('lemon-fill')){const score=document.querySelector('.score-big');if(score)score.textContent='★ '+me.score+'점';}else if(wasBomb&&state.game==='bomb'&&state.phase==='playing'&&prevBombKey===nextBombKey&&document.querySelector('[data-wire]')){}else if(['sail','rope','tap','relay'].includes(state.game)&&state.phase==='playing'&&document.querySelector('iframe')&&document.querySelector('iframe').getAttribute('src')?.startsWith(state.game==='tap'?'/bak/play':`/${state.game}/play`)){}else {renderPlayer();}}catch(e){if(e.message.includes('다시')||e.message.includes('재')){identity=null;me=null;localStorage.removeItem('arcade_player');renderPlayer();}else setConnection(false);}}
 async function act(action,payload){if(!identity||state.phase!=='playing'||busy)return;busy=true;
- try{const data=await api('/api/action',{...identity,action,...payload});me=data.me;renderPlayer();}catch(e){if(!e.message.includes('기다려')&&!e.message.includes('이동')&&!e.message.includes('진행 중'))toast(e.message);await refreshMe();}finally{busy=false;}}
+ try{const data=await api('/api/action',{...identity,action,...payload});me=data.me;if(action==='mole'&&document.querySelector('[data-hole]'))syncPlayerMoles();else renderPlayer();}catch(e){if(!e.message.includes('기다려')&&!e.message.includes('이동')&&!e.message.includes('진행 중'))toast(e.message);await refreshMe();}finally{busy=false;}}
 function subscribe(){const events=new EventSource('/api/events');events.onopen=()=>setConnection(true);events.onmessage=e=>{try{
  const msg=JSON.parse(e.data);
  if(msg.type==='react'){spawnReaction(msg.emoji,msg.name);return;}
